@@ -6,7 +6,6 @@ export * from './invoices';
 export * from './ordered_items';
 export * from './orders';
 export * from './products';
-export * from './roles';
 export * from './settings';
 export * from './stock_movements';
 export * from './uom_metrics';

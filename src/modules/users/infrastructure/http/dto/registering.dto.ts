@@ -1,20 +1,16 @@
 import {
   IsBoolean,
   IsEmail,
+  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { UserRolesEnum } from '../../../../../enums/userRoles';
 
 export class RegisteringDto {
-  @IsNotEmpty({ message: 'Role id is required' })
-  @IsUUID()
-  @MaxLength(255)
-  role_id!: string;
-
   @IsEmail({}, { message: 'Valid email address required' })
   @IsNotEmpty({ message: 'Email address required' })
   @IsString()
@@ -29,6 +25,13 @@ export class RegisteringDto {
   @IsString()
   @MaxLength(255)
   name!: string;
+
+  @IsNotEmpty({ message: 'Role is required' })
+  @IsEnum(UserRolesEnum, {
+    message: `Role must be one of the following: ${Object.values(UserRolesEnum).join(', ')}`,
+  })
+  @MaxLength(255)
+  role!: string;
 
   @IsNotEmpty({ message: 'Password required' })
   @IsString()

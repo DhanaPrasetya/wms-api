@@ -1,5 +1,5 @@
 {
-  "id": "fb0dbade-2611-400f-aa37-e32353b044a3",
+  "id": "0d674894-acef-4d7d-8dd0-39bca0102d39",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -130,9 +130,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "reviewer_role_id": {
-          "name": "reviewer_role_id",
-          "type": "uuid",
+        "reviewer_role": {
+          "name": "reviewer_role",
+          "type": "varchar(50)",
           "primaryKey": false,
           "notNull": true
         },
@@ -148,12 +148,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "payload": {
           "name": "payload",
           "type": "jsonb",
@@ -164,14 +158,13 @@
           "name": "status",
           "type": "varchar(20)",
           "primaryKey": false,
-          "notNull": true,
-          "default": "'PENDING'"
+          "notNull": true
         },
         "reviewed_by": {
           "name": "reviewed_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "rejection_reason": {
           "name": "rejection_reason",
@@ -179,21 +172,15 @@
           "primaryKey": false,
           "notNull": false
         },
-        "reviewed_at": {
-          "name": "reviewed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "default": "now()"
         },
-        "updated_at": {
-          "name": "updated_at",
+        "reviewed_at": {
+          "name": "reviewed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -229,19 +216,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "requested_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "approvals_reviewer_role_id_roles_id_fk": {
-          "name": "approvals_reviewer_role_id_roles_id_fk",
-          "tableFrom": "approvals",
-          "tableTo": "roles",
-          "columnsFrom": [
-            "reviewer_role_id"
           ],
           "columnsTo": [
             "id"
@@ -925,45 +899,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.roles": {
-      "name": "roles",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.settings": {
       "name": "settings",
       "schema": "",
@@ -1229,6 +1164,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "unique_base_uom_per_product": {
+          "name": "unique_base_uom_per_product",
+          "columns": [
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"uom_metrics\".\"is_base_uom\" = true",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1271,12 +1222,6 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "role_id": {
-          "name": "role_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
         "email": {
           "name": "email",
           "type": "varchar(255)",
@@ -1285,6 +1230,12 @@
         },
         "name": {
           "name": "name",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
@@ -1338,21 +1289,6 @@
           "method": "gin",
           "with": {}
         },
-        "idx_role_id": {
-          "name": "idx_role_id",
-          "columns": [
-            {
-              "expression": "role_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "idx_email": {
           "name": "idx_email",
           "columns": [
@@ -1369,21 +1305,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "users_role_id_roles_id_fk": {
-          "name": "users_role_id_roles_id_fk",
-          "tableFrom": "users",
-          "tableTo": "roles",
-          "columnsFrom": [
-            "role_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "users_email_unique": {

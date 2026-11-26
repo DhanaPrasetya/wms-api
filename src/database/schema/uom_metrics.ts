@@ -6,7 +6,9 @@ import {
   integer,
   boolean,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { products } from './products';
 
 export const uomMetrics = pgTable(
@@ -29,5 +31,10 @@ export const uomMetrics = pgTable(
     updated_at: timestamp('updated_at', { withTimezone: true }),
     deleted_at: timestamp('deleted_at', { withTimezone: true }),
   },
-  (table) => [index('idx_product_id').on(table.product_id)],
+  (table) => [
+    index('idx_product_id').on(table.product_id), // Index for faster queries on product_id
+    uniqueIndex('unique_base_uom_per_product') // Unique constraint to ensure only one base UOM per product
+      .on(table.product_id)
+      .where(sql`${table.is_base_uom} = true`),
+  ],
 );

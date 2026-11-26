@@ -7,7 +7,9 @@ import * as schema from '../../../database/schema/index';
 import {
   ProductData,
   ProductRepositoryInterface,
+  ProductInsertData,
 } from '../domain/port/product.repository.port';
+import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 
 const escapeLikePattern = (value: string): string =>
   value.replace(/[\\%_]/g, '\\$&');
@@ -49,5 +51,23 @@ export default class DrizzleProductRepository implements ProductRepositoryInterf
       limit,
       offset,
     });
+  }
+
+  public async insert(
+    data: ProductInsertData,
+    tx?: DatabaseTransaction,
+  ): Promise<ProductData> {
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db; // Use the provided transaction if available, otherwise use the default database connection
+
+    const [insertedData]: ProductData[] = await executor
+      .insert(schema.products)
+      .values(data)
+      .returning();
+
+    if (!insertedData) {
+      throw new Error('Product insert returned no row');
+    }
+
+    return insertedData;
   }
 }

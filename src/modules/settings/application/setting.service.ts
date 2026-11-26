@@ -6,6 +6,7 @@ import type {
 } from '../domain/port/setting.repository.port';
 import { defaultPage, defaultLimit } from '../../../enums/pagination';
 import { CacheService } from '../../../cache/application/cache.service';
+import { ContextAccessError } from '../../../enums/contextAccess';
 
 const CONTEXT_CACHE_KEY: string = 'settings:context';
 const CONTEXT_CACHE_TTL_SECONDS: number = 300;
@@ -75,13 +76,15 @@ export class SettingService {
     return normalizedIp === '::1' ? '127.0.0.1' : normalizedIp;
   }
 
-  public async isValidContextAccess(ip: string): Promise<boolean | string> {
+  public async isValidContextAccess(ip: string): Promise<boolean | string[]> {
     const contextAccess: contextAccess = await this.getContext();
 
     const normalizedIp: string = this.normalizeIp(ip);
 
+    let errorReturn: string[] = [];
+
     if (!contextAccess.whitelist_ips.includes(normalizedIp)) {
-      return 'Forbidden: Your are not connected to allowed network';
+      errorReturn.push(ContextAccessError.FORBIDDEN_NETWORK);
     }
 
     const now: Date = new Date();
@@ -97,7 +100,11 @@ export class SettingService {
         : currentMinutes >= startMinutes || currentMinutes <= endMinutes;
 
     if (!isWithinHours) {
-      return 'Forbidden: Access is not allowed outside work hours';
+      errorReturn.push(ContextAccessError.FORBIDDEN_WORK_HOURS);
+    }
+
+    if (errorReturn.length > 0) {
+      return errorReturn;
     }
 
     return true;

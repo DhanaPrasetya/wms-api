@@ -38,7 +38,7 @@ export class CacheService {
         maxAttemptPerMinute,
       );
 
-    if (accessObject.count > maxAttemptPerMinute) {
+    if (accessObject.count >= maxAttemptPerMinute) {
       return {
         isPass: false,
         remainingTtlInSecond: accessObject.remainingTtlInSecond,

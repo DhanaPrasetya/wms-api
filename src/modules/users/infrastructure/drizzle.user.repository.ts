@@ -28,13 +28,6 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
       const userData: (UserSelectModel & UserLoginData) | undefined =
         await this.db.query.users.findFirst({
           where: and(eq(users.email, email), isNull(users.deleted_at)),
-          with: {
-            role: {
-              columns: {
-                name: true,
-              },
-            },
-          },
         });
 
       if (!userData) return null;
@@ -71,13 +64,6 @@ export class DrizzleUserRepository implements UserRepositoryInterface {
       const userData: (UserSelectModel & UserLoginData) | undefined =
         await this.db.query.users.findFirst({
           where: and(eq(users.id, id), isNull(users.deleted_at)),
-          with: {
-            role: {
-              columns: {
-                name: true,
-              },
-            },
-          },
         });
 
       if (!userData) return null;

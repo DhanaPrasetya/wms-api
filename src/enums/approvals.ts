@@ -1,0 +1,11 @@
+export enum ApprovalStatusEnum {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
+export enum ApprovalTypeEnum {
+  PRODUCT_ADDITION = 'PRODUCT_ADDITION',
+  PRODUCT_UPDATE = 'PRODUCT_UPDATE',
+  SELLING_PRODUCT = 'SELLING_PRODUCT',
+}

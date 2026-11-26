@@ -68,7 +68,7 @@ export const oidcProviderFactory: FactoryProvider<Promise<OidcProvider>> = {
         return {
           id: user.id,
           name: user.name,
-          role: user.role.name,
+          role: user.role,
         };
       },
 

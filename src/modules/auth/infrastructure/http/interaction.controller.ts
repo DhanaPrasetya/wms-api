@@ -18,8 +18,8 @@ interface ConsentPromptDetails {
   missingResourceScopes?: Record<string, string[]>;
 }
 
-const escapeHtml = (s: string): string =>
-  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// const escapeHtml = (s: string): string =>
+//   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 type OidcGrant = InstanceType<OidcProvider['Grant']>;
 
@@ -32,16 +32,21 @@ export class InteractionController {
 
   @Get(':uid')
   async show(@Req() req: Request, @Res() res: Response): Promise<void> {
-    const isValidContextAccess: string | boolean =
+    const isValidContextAccess: string[] | boolean =
       await this.settingService.isValidContextAccess(req.ip!);
 
-    if (typeof isValidContextAccess === 'string') {
+    if (
+      typeof isValidContextAccess === 'object' &&
+      Array.isArray(isValidContextAccess)
+    ) {
       throw new ForbiddenException(isValidContextAccess);
     }
 
-    const { uid, prompt, params }: Interaction =
-      await this.provider.interactionDetails(req, res);
-    const clientId: string = escapeHtml(String(params.client_id));
+    const { uid, prompt }: Interaction = await this.provider.interactionDetails(
+      req,
+      res,
+    );
+    // const clientId: string = escapeHtml(String(params.client_id));
 
     const html: string =
       prompt.name === 'login'
@@ -49,7 +54,7 @@ export class InteractionController {
              <button>Sign in with Google</button>
            </form>`
         : `<form method="post" action="/interaction/${uid}/confirm">
-             <p>Allow <b>${clientId}</b> to access your MCP server?</p>
+             <p>Connecting to <b>${process.env.MCP_RESOURCE}</b> MCP server?</p>
              <button>Allow</button>
            </form>`;
 

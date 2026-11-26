@@ -23,10 +23,10 @@ export class OidcController {
       typeof req.body === 'object' &&
       req.body.grant_type === 'refresh_token'
     ) {
-      const contextAccess: boolean | string =
+      const contextAccess: boolean | string[] =
         await this.settingService.isValidContextAccess(req.ip ?? '');
 
-      if (typeof contextAccess === 'string') {
+      if (typeof contextAccess === 'object' && Array.isArray(contextAccess)) {
         res.status(403).json({
           error: 'access_denied',
           error_description: contextAccess,

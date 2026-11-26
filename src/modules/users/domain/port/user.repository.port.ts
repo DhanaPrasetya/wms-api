@@ -5,23 +5,20 @@ export const USER_REPOSITORY_PORT: unique symbol = Symbol(
 
 export interface UserLoginData {
   id: string;
-  role_id: string;
   email: string;
   name: string;
+  role: string;
   password: string;
   is_active: boolean;
   created_at: Date;
   updated_at: Date | null;
   deleted_at: Date | null;
-  role: {
-    name: string;
-  };
 }
 
 export interface RegisteringUser {
-  role_id: string;
   email: string;
   name: string;
+  role: string;
   password: string;
   is_active?: boolean | undefined;
 }

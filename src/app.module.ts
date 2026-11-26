@@ -8,6 +8,9 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { AllExceptionsFilter } from './common/filters/all-exception.filter';
 import { ProductModule } from './modules/products/infrastructure/product.module';
+import { ApprovalModule } from './modules/approvals/infrastructure/approval.module';
+import { ProcessApprovalModule } from './modules/approvals/infrastructure/process.approval.module';
+import { UomModule } from './modules/uom_metrics/infrastructure/uom.module';
 
 @Module({
   providers: [
@@ -20,6 +23,9 @@ import { ProductModule } from './modules/products/infrastructure/product.module'
     CacheModule,
     SettingsModule,
     ProductModule,
+    ApprovalModule,
+    ProcessApprovalModule,
+    UomModule,
   ],
 })
 export class AppModule implements NestModule {

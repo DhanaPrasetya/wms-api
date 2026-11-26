@@ -1,29 +1,11 @@
-import { eq } from 'drizzle-orm';
 import argon2 from 'argon2';
 import { database } from '../config/drizzleConnection';
-import { roles, users, settings } from '../schema';
+import { users, settings } from '../schema';
 import { SettingsEnum } from '../../enums/settings';
-
-const INITIAL_ROLES = [
-  {
-    name: 'Root Admin',
-  },
-  {
-    name: 'Manager',
-  },
-  {
-    name: 'Inventory Staff',
-  },
-  {
-    name: 'Accountant',
-  },
-  {
-    name: 'Sales Staff',
-  },
-];
+import { UserRolesEnum } from '../../enums/userRoles';
 
 export let rootAdminData = {
-  role_id: '', // will be set after seeding roles
+  role: UserRolesEnum.ROOT_ADMIN,
   email: 'admin@wms-api.com',
   name: 'System Admin',
   password: 'rahasia123',
@@ -48,31 +30,12 @@ async function seed() {
   console.log('🌱 Starting database seeding...');
 
   try {
-    console.log('Seeding roles...');
-    await database
-      .insert(roles)
-      .values(INITIAL_ROLES)
-      .onConflictDoNothing({ target: roles.id });
-
-    // Get the ID of the Root Admin role
-    const adminRoleid = await database
-      .select({ id: roles.id })
-      .from(roles)
-      .where(eq(roles.name, 'Root Admin'))
-      .limit(1);
-
-    const adminRole = adminRoleid[0];
-    if (!adminRole) {
-      throw new Error('Root Admin role was not found');
-    }
-
     console.log('Seeding settings...');
     await database
       .insert(settings)
       .values(INITIAL_SETTINGS)
       .onConflictDoNothing();
 
-    rootAdminData.role_id = adminRole.id;
     rootAdminData.password = await hashPassword(rootAdminData.password);
 
     // Seed Initial Admin User

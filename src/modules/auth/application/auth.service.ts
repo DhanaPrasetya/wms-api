@@ -92,7 +92,7 @@ export class AuthService {
       // 1 hour default expiration time
       id: user.id,
       name: user.name,
-      role: user.role.name,
+      role: user.role,
       jti: uuidv4(),
     };
 

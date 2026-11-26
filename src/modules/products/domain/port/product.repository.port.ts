@@ -1,3 +1,5 @@
+import { DatabaseTransaction } from '../../../../database/config/drizzleConnection';
+
 export const PRODUCT_REPOSITORY_PORT: unique symbol = Symbol(
   // token for dependency injection
   'PRODUCT_REPOSITORY_PORT',
@@ -14,6 +16,13 @@ export interface ProductData {
   deleted_at: Date | null;
 }
 
+export interface ProductInsertData {
+  name: string;
+  ean_code: string;
+  description?: string | null;
+  photo?: string | null;
+}
+
 export interface ProductRepositoryInterface {
   index(
     page: number,
@@ -21,4 +30,8 @@ export interface ProductRepositoryInterface {
     order_by: string,
     name?: string,
   ): Promise<ProductData[]>;
+  insert(
+    data: ProductInsertData,
+    tx?: DatabaseTransaction,
+  ): Promise<ProductData>;
 }

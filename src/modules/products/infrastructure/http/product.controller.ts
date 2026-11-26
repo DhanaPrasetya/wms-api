@@ -1,8 +1,13 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, Query, Post } from '@nestjs/common';
 import ProductService from '../../application/product.service';
-import { Auth } from '../../../../common/decorators/auth.decorators';
+import {
+  Auth,
+  CurrentUser,
+} from '../../../../common/decorators/auth.decorators';
+import type { AuthenticatedUser } from '../../../../common/decorators/auth.decorators';
 import { StandardResponse } from '../../../../common/decorators/standard-response.decorators';
 import { IndexDto } from './dto/index.dto';
+import { RequestProductAdditionDto } from './dto/RequestProductAddition.dto';
 
 @Controller('products')
 export default class ProductController {
@@ -19,5 +24,15 @@ export default class ProductController {
       query.name,
     );
     return products;
+  }
+
+  @Auth('Inventory Staff')
+  @StandardResponse()
+  @Post()
+  async requestProductAddition(
+    @Body() body: RequestProductAdditionDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.productService.requestProductAddition(user.id, body);
   }
 }
