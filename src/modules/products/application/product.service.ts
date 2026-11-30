@@ -1,4 +1,9 @@
-import { Injectable, Inject, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { PRODUCT_REPOSITORY_PORT } from '../domain/port/product.repository.port';
 import type {
   ProductData,
@@ -9,7 +14,12 @@ import { defaultPage, defaultLimit } from '../../../enums/pagination';
 import { ApprovalTypeEnum } from '../../../enums/approvals';
 import { UserRolesEnum } from '../../../enums/userRoles';
 import ApprovalService from '../../approvals/application/approval.service';
-import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
+import {
+  database,
+  type DatabaseTransaction,
+} from '../../../database/config/drizzleConnection';
+import { DATABASE } from '../../../database/database.module';
+import UomService from '../../uom_metrics/application/uom.service';
 
 export type RequestProductAdditionData = {
   name: string;
@@ -17,7 +27,8 @@ export type RequestProductAdditionData = {
   ean_code: string;
   description?: string;
   uom_metrics: {
-    itf_14: string;
+    barcode: string;
+    barcode_type: string;
     uom_name: string;
     multiplier: number;
     metric_name: string;
@@ -28,10 +39,14 @@ export type RequestProductAdditionData = {
 @Injectable()
 export default class ProductService {
   constructor(
+    @Inject(DATABASE)
+    private readonly db: typeof database,
     @Inject(PRODUCT_REPOSITORY_PORT)
     private readonly productRepository: ProductRepositoryInterface,
     @Inject(ApprovalService)
     private readonly approvalService: ApprovalService,
+    @Inject(UomService)
+    private readonly uomService: UomService,
   ) {}
 
   public async index(
@@ -53,33 +68,53 @@ export default class ProductService {
     userId: string,
     param: RequestProductAdditionData,
   ): Promise<void> {
+    let baseUomCount: number = 0;
+
     for (const uom of param.uom_metrics) {
-      // Validate that only one base UOM is allowed
-      let totalUomCount: number = 0;
-      let baseUomCount: number = 0;
-
-      if (totalUomCount >= 10) {
-        throw new BadRequestException(
-          'Maximum of 10 UOM metrics are allowed !',
-        );
-      }
-
       if (uom.is_base_uom) {
         baseUomCount += 1;
+
+        if (baseUomCount > 1) {
+          throw new BadRequestException('Only one base UOM is allowed !');
+        }
       }
-      if (baseUomCount > 1) {
-        throw new BadRequestException('Only one base UOM is allowed !');
-      }
-      totalUomCount += 1;
     }
 
-    await this.approvalService.createApprovalRequest({
-      requestedByUserId: userId,
-      approvalType: ApprovalTypeEnum.PRODUCT_ADDITION,
-      reviewerRole: UserRolesEnum.MANAGER,
-      title: param.title,
-      data: param,
-    });
+    const uomBarcodes: string[] = param.uom_metrics.map((uom) => uom.barcode);
+
+    await this.db.transaction(
+      async (tx) => {
+        const existingProduct: ProductData | null =
+          await this.productRepository.findByEanCode(param.ean_code, tx);
+
+        if (existingProduct) {
+          throw new ConflictException(
+            `Product with EAN code ${param.ean_code} already exists.`,
+          );
+        }
+
+        const isDuplicateUomBarcodeExist: boolean =
+          await this.uomService.isDuplicateUomBarcodeExist(uomBarcodes, tx);
+
+        if (isDuplicateUomBarcodeExist) {
+          throw new ConflictException(
+            'One or more UOM barcodes already exist in the system.',
+          );
+        }
+
+        await this.approvalService.createApprovalRequest({
+          requestedByUserId: userId,
+          approvalType: ApprovalTypeEnum.PRODUCT_ADDITION,
+          reviewerRole: UserRolesEnum.MANAGER,
+          title: param.title,
+          data: param,
+          tx,
+        });
+      },
+      {
+        isolationLevel: 'serializable',
+      },
+    );
   }
 
   public async insertProduct(
@@ -91,5 +126,12 @@ export default class ProductService {
       tx,
     );
     return productData;
+  }
+
+  public async isProductExist(
+    productIds: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<boolean> {
+    return this.productRepository.isProductExist(productIds, tx);
   }
 }

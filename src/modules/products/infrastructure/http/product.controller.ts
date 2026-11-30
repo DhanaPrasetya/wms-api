@@ -14,7 +14,11 @@ import { UserRolesEnum } from '../../../../enums/userRoles';
 export default class ProductController {
   constructor(private readonly productService: ProductService) {}
 
-  @Auth(UserRolesEnum.MANAGER, UserRolesEnum.INVENTORY, UserRolesEnum.SALES)
+  @Auth(
+    UserRolesEnum.MANAGER,
+    UserRolesEnum.INVENTORY,
+    UserRolesEnum.PURCHASING,
+  )
   @StandardResponse()
   @Get()
   async getProducts(@Query() query: IndexDto) {

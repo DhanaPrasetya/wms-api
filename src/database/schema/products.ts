@@ -10,6 +10,7 @@ import { sql, relations } from 'drizzle-orm';
 import { orderedItems } from './ordered_items';
 import { inventoryBatches } from './inventory_batches';
 import { uomMetrics } from './uom_metrics';
+import { purchaseOrderItems } from './purchase_order_items';
 
 export const products = pgTable(
   'products',
@@ -38,4 +39,5 @@ export const productsRelations = relations(products, ({ many }) => ({
   uomMetrics: many(uomMetrics),
   inventoryBatches: many(inventoryBatches),
   orderedItems: many(orderedItems),
+  purchaseOrderItems: many(purchaseOrderItems),
 }));

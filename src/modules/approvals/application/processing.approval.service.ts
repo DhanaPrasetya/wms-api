@@ -18,6 +18,10 @@ import type {
   ProductInsertData,
 } from '../../products/domain/port/product.repository.port';
 import UomService from '../../uom_metrics/application/uom.service';
+import PurchaseOrderService from '../../purchase_orders/application/purchase-order.service';
+import type { RequestPurchaseOrderData } from '../../purchase_orders/application/purchase-order.service';
+import PurchaseOrderItemsService from '../../purchase_order_items/application/purchase-order-items.service';
+import type { PurchaseOrderDataReturn } from '../../purchase_orders/domain/port/purchase-order.repository.port';
 
 @Injectable()
 export default class ProcessingApprovalService {
@@ -28,6 +32,8 @@ export default class ProcessingApprovalService {
     private readonly approvalRepository: ApprovalRepositoryInterface,
     private readonly productService: ProductService,
     private readonly uomService: UomService,
+    private readonly purchaseOrderService: PurchaseOrderService,
+    private readonly purchaseOrderItemsService: PurchaseOrderItemsService,
   ) {}
 
   private async processApprovedProductAddition(
@@ -50,7 +56,19 @@ export default class ProcessingApprovalService {
     );
   }
 
-  private async processApprovedProductUpdate(): Promise<void> {}
+  private async processApprovedPurchaseOrderCreation(
+    payload: RequestPurchaseOrderData,
+    tx: DatabaseTransaction,
+  ): Promise<void> {
+    const purchaseOrderData: PurchaseOrderDataReturn =
+      await this.purchaseOrderService.insertPurchaseOrder(payload, tx);
+
+    await this.purchaseOrderItemsService.batchInsertPurchaseOrderItems(
+      payload.items,
+      purchaseOrderData.id,
+      tx,
+    );
+  }
 
   private async processApprovedProductSelling(): Promise<void> {}
 
@@ -86,13 +104,6 @@ export default class ProcessingApprovalService {
           );
         }
 
-        await this.approvalRepository.changeApprovalStatus({
-          id,
-          status,
-          reviewedById,
-          tx,
-        });
-
         if (status === ApprovalStatusEnum.APPROVED) {
           switch (approvalData.approval_type) {
             case ApprovalTypeEnum.PRODUCT_ADDITION:
@@ -101,8 +112,11 @@ export default class ProcessingApprovalService {
                 tx,
               );
               break;
-            case ApprovalTypeEnum.PRODUCT_UPDATE:
-              await this.processApprovedProductUpdate();
+            case ApprovalTypeEnum.PO_CREATION:
+              await this.processApprovedPurchaseOrderCreation(
+                approvalData.payload as RequestPurchaseOrderData,
+                tx,
+              );
               break;
             case ApprovalTypeEnum.SELLING_PRODUCT:
               await this.processApprovedProductSelling();
@@ -113,6 +127,13 @@ export default class ProcessingApprovalService {
               );
           }
         }
+
+        await this.approvalRepository.changeApprovalStatus({
+          id,
+          status,
+          reviewedById,
+          tx,
+        });
       },
       {
         isolationLevel: 'read committed', // Set the isolation level to 'read committed' for this transaction

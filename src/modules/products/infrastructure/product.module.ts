@@ -4,6 +4,7 @@ import DrizzleProductRepository from './drizzle.product.repository';
 import ProductService from '../application/product.service';
 import ProductController from './http/product.controller';
 import { ApprovalModule } from '../../approvals/infrastructure/approval.module';
+import { UomModule } from '../../uom_metrics/infrastructure/uom.module';
 
 @Module({
   providers: [
@@ -14,7 +15,7 @@ import { ApprovalModule } from '../../approvals/infrastructure/approval.module';
     },
   ],
   controllers: [ProductController],
-  imports: [ApprovalModule],
+  imports: [ApprovalModule, UomModule],
   exports: [ProductService],
 })
 export class ProductModule {}

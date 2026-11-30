@@ -8,8 +8,9 @@ import {
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { sql } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import { products } from './products';
+import { purchaseOrderItems } from './purchase_order_items';
 
 export const uomMetrics = pgTable(
   'uom_metrics',
@@ -20,7 +21,8 @@ export const uomMetrics = pgTable(
         onDelete: 'restrict',
       })
       .notNull(),
-    itf_14: varchar('itf_14', { length: 14 }).notNull().unique(),
+    barcode: varchar('barcode', { length: 14 }).notNull().unique(),
+    barcode_type: varchar('barcode_type', { length: 10 }).notNull(),
     uom_name: varchar('uom_name', { length: 50 }).notNull(),
     multiplier: integer('multiplier').notNull().default(1),
     metric_name: varchar('metric_name', { length: 50 }).notNull(),
@@ -38,3 +40,11 @@ export const uomMetrics = pgTable(
       .where(sql`${table.is_base_uom} = true`),
   ],
 );
+
+export const uomMetricsRelations = relations(uomMetrics, ({ one, many }) => ({
+  product: one(products, {
+    fields: [uomMetrics.product_id],
+    references: [products.id],
+  }),
+  purchaseOrderItems: many(purchaseOrderItems),
+}));

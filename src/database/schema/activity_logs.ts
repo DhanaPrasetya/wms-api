@@ -8,6 +8,7 @@ import {
   boolean,
 } from 'drizzle-orm/pg-core';
 
+import { relations } from 'drizzle-orm';
 import { users } from './users';
 
 export const activityLogs = pgTable(
@@ -30,3 +31,10 @@ export const activityLogs = pgTable(
     ),
   ],
 );
+
+export const activityLogsRelations = relations(activityLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [activityLogs.user_id],
+    references: [users.id],
+  }),
+}));

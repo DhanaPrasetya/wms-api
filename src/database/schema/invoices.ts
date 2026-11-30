@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
   pgTable,
   uuid,
@@ -38,3 +38,10 @@ export const invoices = pgTable(
     ),
   ],
 );
+
+export const invoicesRelations = relations(invoices, ({ one }) => ({
+  order: one(orders, {
+    fields: [invoices.order_id],
+    references: [orders.id],
+  }),
+}));

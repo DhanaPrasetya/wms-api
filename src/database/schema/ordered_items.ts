@@ -7,6 +7,7 @@ import {
   numeric,
 } from 'drizzle-orm/pg-core';
 import { orders } from './orders';
+import { relations } from 'drizzle-orm';
 import { products } from './products';
 
 export const orderedItems = pgTable(
@@ -36,3 +37,14 @@ export const orderedItems = pgTable(
     index('idx_ordered_items_product_id').on(table.product_id),
   ],
 );
+
+export const orderedItemsRelations = relations(orderedItems, ({ one }) => ({
+  order: one(orders, {
+    fields: [orderedItems.order_id],
+    references: [orders.id],
+  }),
+  product: one(products, {
+    fields: [orderedItems.product_id],
+    references: [products.id],
+  }),
+}));

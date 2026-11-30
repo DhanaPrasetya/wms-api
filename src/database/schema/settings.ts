@@ -1,3 +1,4 @@
+import { relations } from 'drizzle-orm';
 import { pgTable, uuid, varchar, timestamp } from 'drizzle-orm/pg-core';
 
 export const settings = pgTable('settings', {
@@ -12,3 +13,5 @@ export const settings = pgTable('settings', {
     .notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }),
 });
+
+export const settingsRelations = relations(settings, () => ({}));

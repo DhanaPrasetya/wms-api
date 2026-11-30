@@ -1,4 +1,4 @@
-import { DatabaseTransaction } from '../../../../database/config/drizzleConnection';
+import type { DatabaseTransaction } from '../../../../database/config/drizzleConnection';
 
 export const PRODUCT_REPOSITORY_PORT: unique symbol = Symbol(
   // token for dependency injection
@@ -34,4 +34,12 @@ export interface ProductRepositoryInterface {
     data: ProductInsertData,
     tx?: DatabaseTransaction,
   ): Promise<ProductData>;
+  findByEanCode(
+    ean_code: string,
+    tx?: DatabaseTransaction,
+  ): Promise<ProductData | null>;
+  isProductExist(
+    productIds: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<boolean>;
 }

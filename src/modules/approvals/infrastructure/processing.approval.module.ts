@@ -5,6 +5,8 @@ import ProcessingApprovalService from '../application/processing.approval.servic
 import { ProductModule } from '../../products/infrastructure/product.module';
 import { UomModule } from '../../uom_metrics/infrastructure/uom.module';
 import ProcessingApprovalController from './http/processing.approval.controller';
+import { PurchaseOrderModule } from '../../purchase_orders/infrastructure/purchase-order.module';
+import { PurchaseOrderItemsModule } from '../../purchase_order_items/infrastructure/purchase-order-items.module';
 
 @Module({
   controllers: [ProcessingApprovalController],
@@ -15,7 +17,12 @@ import ProcessingApprovalController from './http/processing.approval.controller'
       useClass: DrizzleApprovalRepository,
     },
   ],
-  imports: [ProductModule, UomModule],
+  imports: [
+    ProductModule,
+    UomModule,
+    PurchaseOrderModule,
+    PurchaseOrderItemsModule,
+  ],
   exports: [ProcessingApprovalService],
 })
 export class ProcessingApprovalModule {}

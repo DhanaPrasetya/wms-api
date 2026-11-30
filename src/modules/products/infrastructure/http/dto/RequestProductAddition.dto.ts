@@ -1,5 +1,6 @@
 import {
   ArrayMinSize,
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsInt,
@@ -11,15 +12,24 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsEnum,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { BarcodeTypeEnum } from '../../../../../enums/uoms';
 
 export class UomMetricDto {
-  @IsNotEmpty({ message: 'ITF-14 barcode is required' })
-  @IsString({ message: 'ITF-14 must be a string' })
-  @Length(14, 14, { message: 'ITF-14 must be exactly 14 digits' })
-  @Matches(/^\d+$/, { message: 'ITF-14 must contain only numeric digits' })
-  itf_14!: string;
+  @IsNotEmpty({ message: 'barcode is required' })
+  @IsString({ message: 'barcode must be a string' })
+  @MaxLength(14, { message: 'barcode maximum 14 digits' })
+  @Matches(/^\d+$/, { message: 'barcode must contain only numeric digits' })
+  barcode!: string;
+
+  @IsNotEmpty({ message: 'barcode_type is required' })
+  @IsString({ message: 'barcode_type must be a string' })
+  @IsEnum(BarcodeTypeEnum, {
+    message: `barcode_type must be either ${Object.values(BarcodeTypeEnum).join(', ')}`,
+  })
+  barcode_type!: string;
 
   @IsNotEmpty({ message: 'UOM name is required' })
   @IsString({ message: 'UOM name must be a string' })
@@ -65,6 +75,7 @@ export class RequestProductAdditionDto {
 
   @IsArray({ message: 'uom_metrics must be an array' })
   @ArrayMinSize(1, { message: 'At least one UOM metric is required' })
+  @ArrayMaxSize(3, { message: 'A maximum of 3 UOM metrics are allowed' })
   @ValidateNested({ each: true }) // Validates every object inside the array
   @Type(() => UomMetricDto) // Instantiates each plain object as UomMetricDto
   uom_metrics!: UomMetricDto[];

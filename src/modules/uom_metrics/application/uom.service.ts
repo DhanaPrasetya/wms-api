@@ -4,10 +4,11 @@ import type {
   UomRepositoryInterface,
   UomInsertData,
 } from '../domain/port/uom.repository.port';
-import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
+import type { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 
 type UomData = {
-  itf_14: string;
+  barcode: string;
+  barcode_type: string;
   uom_name: string;
   multiplier: number;
   metric_name: string;
@@ -29,7 +30,8 @@ export default class UomService {
     const uomInsertData: UomInsertData[] = uoms.map((uom) => ({
       // map the UomData to UomInsertData
       product_id: productId,
-      itf_14: uom.itf_14,
+      barcode: uom.barcode,
+      barcode_type: uom.barcode_type,
       uom_name: uom.uom_name,
       multiplier: uom.multiplier,
       metric_name: uom.metric_name,
@@ -37,5 +39,19 @@ export default class UomService {
     }));
 
     return await this.uomRepository.batchInsert(uomInsertData, tx);
+  }
+
+  public async isDuplicateUomBarcodeExist(
+    barcodes: string[],
+    trx?: DatabaseTransaction,
+  ): Promise<boolean> {
+    return await this.uomRepository.isDuplicateUomBarcodeExist(barcodes, trx);
+  }
+
+  public async isUomExist(
+    uomIds: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<boolean> {
+    return this.uomRepository.isUomExist(uomIds, tx);
   }
 }

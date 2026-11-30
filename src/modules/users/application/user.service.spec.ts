@@ -1,36 +1,26 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
-import { jest } from '@jest/globals';
+import argon2 from 'argon2';
 import { UserService } from './user.service';
-import { USER_REPOSITORY_PORT } from '../domain/port/user.repository.port';
-import { RegisteringUser } from '../domain/port/user.repository.port';
-import { ConflictException } from '@nestjs/common';
+import type { RegisteringUser } from '../domain/port/user.repository.port';
+import { createMock, type TestMock } from '../../../../test/helpers/jest-mock';
 
 describe('UserService', () => {
   let userService: UserService;
-  let userRepositoryMock: Record<string, jest.Mock<() => Promise<unknown>>>;
+  let repository: {
+    findByEmail: TestMock;
+    registeringUser: TestMock;
+    findbyId: TestMock;
+    changeUserPassword: TestMock;
+  };
 
-  beforeEach(async () => {
-    // create mock repository functions
-    userRepositoryMock = {
-      findByEmail: jest.fn(),
-      findById: jest.fn(),
-      registeringUser: jest.fn(),
-      save: jest.fn(),
+  beforeEach(() => {
+    repository = {
+      findByEmail: createMock(),
+      registeringUser: createMock(),
+      findbyId: createMock(),
+      changeUserPassword: createMock(),
     };
-
-    // compile a testing module with mocked providers
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        UserService,
-        {
-          provide: USER_REPOSITORY_PORT, // Token / Symbol used for DI
-          useValue: userRepositoryMock, // Inject mock repository
-        },
-      ],
-    }).compile();
-
-    userService = module.get<UserService>(UserService);
+    userService = new UserService(repository as never);
   });
 
   it('should be defined', () => {
@@ -39,19 +29,21 @@ describe('UserService', () => {
 
   describe('findByEmail', () => {
     it('should return a user if found', async () => {
-      const mockUser: object = { id: '1', email: 'test@example.com' };
-      userRepositoryMock.findByEmail.mockResolvedValue(mockUser);
+      const mockUser: { id: string; email: string } = {
+        id: '1',
+        email: 'test@example.com',
+      };
+      repository.findByEmail.mockResolvedValue(mockUser);
 
-      const result: object = await userService.findByEmail('test@example.com');
+      const result: Awaited<ReturnType<UserService['findByEmail']>> =
+        await userService.findByEmail('test@example.com');
 
-      expect(userRepositoryMock.findByEmail).toHaveBeenCalledWith(
-        'test@example.com',
-      );
+      expect(repository.findByEmail).toHaveBeenCalledWith('test@example.com');
       expect(result).toEqual(mockUser);
     });
 
     it('should throw NotFoundException if user is not found', async () => {
-      userRepositoryMock.findByEmail.mockResolvedValue(null);
+      repository.findByEmail.mockResolvedValue(null);
 
       await expect(
         userService.findByEmail('notfound@example.com'),
@@ -59,60 +51,56 @@ describe('UserService', () => {
     });
   });
 
-  describe('registeringUser', () => {
-    it('should register a new user and return nothing (void)', async () => {
-      const mockUser: RegisteringUser = {
-        role_id: '1',
-        email: 'test@example.com',
-        name: 'Test User',
-        password: 'password',
-        is_active: true,
-      };
+  it('hashes a new user password before passing the user to the repository', async () => {
+    const user: RegisteringUser = {
+      role: 'Manager',
+      email: 'test@example.com',
+      name: 'Test User',
+      password: 'password',
+      is_active: true,
+    };
 
-      userRepositoryMock.registeringUser.mockResolvedValue(undefined);
+    repository.registeringUser.mockResolvedValue(undefined);
 
-      const result: void = await userService.registeringUser(mockUser);
+    await userService.registeringUser(user);
 
-      expect(userRepositoryMock.registeringUser).toHaveBeenCalledWith(mockUser);
-      expect(result).toBeUndefined();
-    });
+    const [savedUser] = repository.registeringUser.mock.calls[0] as unknown as [
+      RegisteringUser,
+    ];
+    expect(savedUser.password).not.toBe('password');
+    await expect(argon2.verify(savedUser.password, 'password')).resolves.toBe(
+      true,
+    );
+    expect(savedUser.email).toBe('test@example.com');
+  });
 
-    it('should throw duplicate email error', async () => {
-      const mockUser: RegisteringUser = {
-        role_id: '1',
-        email: 'duplicate@example.com',
-        name: 'Test User',
-        password: 'password',
-        is_active: true,
-      };
+  it('finds a user by ID', async () => {
+    const user: { id: string } = { id: 'user-1' };
+    repository.findbyId.mockResolvedValue(user);
 
-      // mock UserRepository to throw ConflictException (reflecting real repo behavior)
-      userRepositoryMock.registeringUser.mockRejectedValue(
-        new ConflictException('User with this email already exists !'),
-      );
+    await expect(userService.findbyId('user-1')).resolves.toBe(user);
+    expect(repository.findbyId).toHaveBeenCalledWith('user-1');
+  });
 
-      // assert service allows ConflictException to propagate up
-      await expect(userService.registeringUser(mockUser)).rejects.toThrow(
-        ConflictException,
-      );
-    });
+  it('throws NotFoundException when the ID is unknown', async () => {
+    repository.findbyId.mockResolvedValue(null);
 
-    it('should throw foreign key constraint error', async () => {
-      const mockUser: RegisteringUser = {
-        role_id: '1',
-        email: 'foreignkey@example.com',
-        name: 'Test User',
-        password: 'password',
-        is_active: true,
-      };
+    await expect(userService.findbyId('missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
 
-      userRepositoryMock.registeringUser.mockRejectedValue(
-        new ConflictException('Role ID does not exist !'),
-      );
+  it('hashes changed passwords before saving them', async () => {
+    repository.changeUserPassword.mockResolvedValue(undefined);
 
-      await expect(userService.registeringUser(mockUser)).rejects.toThrow(
-        ConflictException,
-      );
-    });
+    await userService.changeUserPassword('user-1', 'new-password');
+
+    const [userId, passwordHash] = repository.changeUserPassword.mock
+      .calls[0] as unknown as [string, string];
+    expect(userId).toBe('user-1');
+    expect(passwordHash).not.toBe('new-password');
+    await expect(argon2.verify(passwordHash, 'new-password')).resolves.toBe(
+      true,
+    );
   });
 });

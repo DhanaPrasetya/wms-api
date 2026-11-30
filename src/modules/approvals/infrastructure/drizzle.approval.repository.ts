@@ -85,7 +85,7 @@ export default class DrizzleApprovalRepository implements ApprovalRepositoryInte
     reviewedById: string;
     tx?: DatabaseTransaction;
   }): Promise<void> {
-    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db; // Use the provided transaction if available, otherwise use the default database connection
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
     await executor
       .update(schema.approvals)
       .set({
@@ -103,6 +103,7 @@ export default class DrizzleApprovalRepository implements ApprovalRepositoryInte
     title,
     status,
     data,
+    tx,
   }: {
     requestedByUserId: string;
     reviewerRole: string;
@@ -110,8 +111,11 @@ export default class DrizzleApprovalRepository implements ApprovalRepositoryInte
     title: string;
     status: string;
     data: object;
+    tx?: DatabaseTransaction;
   }): Promise<void> {
-    await this.db.insert(schema.approvals).values({
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+
+    await executor.insert(schema.approvals).values({
       requested_by: requestedByUserId,
       approval_type: approvalType,
       title,

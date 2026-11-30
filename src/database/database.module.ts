@@ -5,7 +5,7 @@ import * as schema from './schema/index';
 export const DATABASE = Symbol('DATABASE');
 export const DATABASE_SCHEMA = Symbol('DATABASE_SCHEMA');
 
-@Global()
+@Global() // make the module global so that it can be imported in other modules without needing to import it again
 @Module({
   providers: [
     { provide: DATABASE, useValue: database },
@@ -14,7 +14,7 @@ export const DATABASE_SCHEMA = Symbol('DATABASE_SCHEMA');
   exports: [DATABASE, DATABASE_SCHEMA],
 })
 export class DatabaseModule implements OnModuleDestroy {
-  // makes the module global and implements OnModuleDestroy for cleanup
+  // implements OnModuleDestroy for cleanup
   async onModuleDestroy(): Promise<void> {
     await closeDatabase();
   }

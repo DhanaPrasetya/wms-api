@@ -51,6 +51,7 @@ export interface ApprovalRepositoryInterface {
     title,
     status,
     data,
+    tx,
   }: {
     requestedByUserId: string;
     reviewerRole: string;
@@ -58,6 +59,7 @@ export interface ApprovalRepositoryInterface {
     title: string;
     status: string;
     data: object;
+    tx?: DatabaseTransaction;
   }): Promise<void>;
   changeApprovalStatus({
     id,

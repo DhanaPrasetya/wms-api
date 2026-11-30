@@ -1,5 +1,7 @@
-import { sql } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import { pgTable, uuid, varchar, timestamp, index } from 'drizzle-orm/pg-core';
+import { inventoryStock } from './inventory_stocks';
+import { stockMovements } from './stock_movements';
 
 export const warehouseLocations = pgTable(
   'warehouse_locations',
@@ -19,4 +21,17 @@ export const warehouseLocations = pgTable(
       sql`LOWER(${table.location_code}) gin_trgm_ops`,
     ),
   ],
+);
+
+export const warehouseLocationsRelations = relations(
+  warehouseLocations,
+  ({ many }) => ({
+    inventoryStocks: many(inventoryStock),
+    outgoingStockMovements: many(stockMovements, {
+      relationName: 'stockMovementFromLocation',
+    }),
+    incomingStockMovements: many(stockMovements, {
+      relationName: 'stockMovementToLocation',
+    }),
+  }),
 );

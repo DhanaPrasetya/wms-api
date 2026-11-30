@@ -7,6 +7,7 @@ import {
   index,
 } from 'drizzle-orm/pg-core';
 
+import { relations } from 'drizzle-orm';
 import { warehouseLocations } from './warehouse_locations';
 import { inventoryBatches } from './inventory_batches';
 
@@ -34,3 +35,20 @@ export const stockMovements = pgTable(
     index('idx_stock_movements_created_at').on(table.created_at),
   ],
 );
+
+export const stockMovementsRelations = relations(stockMovements, ({ one }) => ({
+  batch: one(inventoryBatches, {
+    fields: [stockMovements.batch_id],
+    references: [inventoryBatches.id],
+  }),
+  fromLocation: one(warehouseLocations, {
+    fields: [stockMovements.from_location_id],
+    references: [warehouseLocations.id],
+    relationName: 'stockMovementFromLocation',
+  }),
+  toLocation: one(warehouseLocations, {
+    fields: [stockMovements.to_location_id],
+    references: [warehouseLocations.id],
+    relationName: 'stockMovementToLocation',
+  }),
+}));

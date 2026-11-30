@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
   pgTable,
   uuid,
@@ -38,3 +38,14 @@ export const inventoryStock = pgTable(
     check('reserved_quantity_check', sql`${table.reserved_quantity} >= 0`),
   ],
 );
+
+export const inventoryStockRelations = relations(inventoryStock, ({ one }) => ({
+  location: one(warehouseLocations, {
+    fields: [inventoryStock.location_id],
+    references: [warehouseLocations.id],
+  }),
+  batch: one(inventoryBatches, {
+    fields: [inventoryStock.batch_id],
+    references: [inventoryBatches.id],
+  }),
+}));

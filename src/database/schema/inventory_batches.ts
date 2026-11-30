@@ -6,7 +6,9 @@ import {
   unique,
   index,
 } from 'drizzle-orm/pg-core';
+import { relations } from 'drizzle-orm';
 import { products } from './products';
+import { purchaseOrders } from './purchase_orders';
 
 export const inventoryBatches = pgTable(
   'inventory_batches',
@@ -15,7 +17,9 @@ export const inventoryBatches = pgTable(
     product_id: uuid('product_id')
       .notNull()
       .references(() => products.id, { onDelete: 'restrict' }),
-    batch_number: varchar('batch_number', { length: 100 }).notNull(),
+    po_id: uuid('po_id')
+      .notNull()
+      .references(() => purchaseOrders.id, { onDelete: 'restrict' }),
     exp_date: timestamp('exp_date', { withTimezone: true }),
     created_at: timestamp('created_at', { withTimezone: true })
       .defaultNow()
@@ -24,11 +28,25 @@ export const inventoryBatches = pgTable(
   },
   (table) => [
     index('idx_inventory_batches_product_id').on(table.product_id),
-    index('idx_batch_number').on(table.batch_number),
+    index('idx_inventory_batches_po_id').on(table.po_id),
     index('idx_exp_date').on(table.exp_date),
-    unique('inventory_batches_product_id_batch_number_unique').on(
+    unique('inventory_batches_product_id_po_id_unique').on(
       table.product_id,
-      table.batch_number,
+      table.po_id,
     ),
   ],
+);
+
+export const inventoryBatchesRelations = relations(
+  inventoryBatches,
+  ({ one }) => ({
+    product: one(products, {
+      fields: [inventoryBatches.product_id],
+      references: [products.id],
+    }),
+    purchaseOrder: one(purchaseOrders, {
+      fields: [inventoryBatches.po_id],
+      references: [purchaseOrders.id],
+    }),
+  }),
 );
