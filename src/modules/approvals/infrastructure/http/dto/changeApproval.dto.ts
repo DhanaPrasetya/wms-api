@@ -1,16 +1,9 @@
-import { IsEnum, IsString } from 'class-validator';
-import { Type } from 'class-transformer';
-import { ApprovalStatusEnum } from '../../../../../enums/approvals';
+import { IsEnum } from 'class-validator';
+import { ChangeApprovalStatusEnum } from '../../../../../enums/approvals';
 
 export class ChangeApprovalDto {
-  @Type(() => Number)
-  @IsString({
-    message: 'ID must be a valid UUID',
+  @IsEnum(ChangeApprovalStatusEnum, {
+    message: `Status must be a valid enum value (${Object.values(ChangeApprovalStatusEnum).join(', ')})`,
   })
-  id: string;
-
-  @IsEnum(ApprovalStatusEnum, {
-    message: `Status must be a valid ApprovalStatusEnum value (${Object.values(ApprovalStatusEnum).join(', ')})`,
-  })
-  status: ApprovalStatusEnum;
+  status: ChangeApprovalStatusEnum;
 }

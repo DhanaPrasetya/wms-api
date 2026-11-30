@@ -8,12 +8,13 @@ import type { AuthenticatedUser } from '../../../../common/decorators/auth.decor
 import { StandardResponse } from '../../../../common/decorators/standard-response.decorators';
 import { IndexDto } from './dto/index.dto';
 import { RequestProductAdditionDto } from './dto/RequestProductAddition.dto';
+import { UserRolesEnum } from '../../../../enums/userRoles';
 
 @Controller('products')
 export default class ProductController {
   constructor(private readonly productService: ProductService) {}
 
-  @Auth('Manager', 'Operational', 'Sales')
+  @Auth(UserRolesEnum.MANAGER, UserRolesEnum.INVENTORY, UserRolesEnum.SALES)
   @StandardResponse()
   @Get()
   async getProducts(@Query() query: IndexDto) {
@@ -26,7 +27,7 @@ export default class ProductController {
     return products;
   }
 
-  @Auth('Inventory Staff')
+  @Auth(UserRolesEnum.INVENTORY)
   @StandardResponse()
   @Post()
   async requestProductAddition(

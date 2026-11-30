@@ -20,11 +20,11 @@ import type {
 import UomService from '../../uom_metrics/application/uom.service';
 
 @Injectable()
-export default class ProcessApprovalService {
+export default class ProcessingApprovalService {
   constructor(
-    @Inject(APPROVAL_REPOSITORY_PORT)
     @Inject(DATABASE)
     private readonly db: typeof database,
+    @Inject(APPROVAL_REPOSITORY_PORT)
     private readonly approvalRepository: ApprovalRepositoryInterface,
     private readonly productService: ProductService,
     private readonly uomService: UomService,
@@ -65,53 +65,58 @@ export default class ProcessApprovalService {
     reviewedById: string;
     reviewerRole: string;
   }): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      // Start a database transaction
+    await this.db.transaction(
+      async (tx) => {
+        // Start a database transaction
 
-      const approvalData: ApprovalData | null =
-        await this.approvalRepository.findByIdAndReviewerRole(
-          id,
-          reviewerRole,
-          tx,
-        );
+        const approvalData: ApprovalData | null =
+          await this.approvalRepository.findByIdAndReviewerRole(
+            id,
+            reviewerRole,
+            tx,
+          );
 
-      if (!approvalData) {
-        throw new NotFoundException(`Approval request not found !`);
-      }
-
-      if (approvalData.status !== ApprovalStatusEnum.PENDING) {
-        throw new BadRequestException(
-          `Approval request is not in a pending state !`,
-        );
-      }
-
-      await this.approvalRepository.changeApprovalStatus({
-        id,
-        status,
-        reviewedById,
-        tx,
-      });
-
-      if (status === ApprovalStatusEnum.APPROVED) {
-        switch (approvalData.approval_type) {
-          case ApprovalTypeEnum.PRODUCT_ADDITION:
-            await this.processApprovedProductAddition(
-              approvalData.payload as RequestProductAdditionData,
-              tx,
-            );
-            break;
-          case ApprovalTypeEnum.PRODUCT_UPDATE:
-            await this.processApprovedProductUpdate();
-            break;
-          case ApprovalTypeEnum.SELLING_PRODUCT:
-            await this.processApprovedProductSelling();
-            break;
-          default:
-            throw new BadRequestException(
-              `Unsupported approval type: ${approvalData.approval_type}`,
-            );
+        if (!approvalData) {
+          throw new NotFoundException(`Approval request not found !`);
         }
-      }
-    });
+
+        if (approvalData.status !== ApprovalStatusEnum.PENDING) {
+          throw new BadRequestException(
+            `Approval request is not in a pending state !`,
+          );
+        }
+
+        await this.approvalRepository.changeApprovalStatus({
+          id,
+          status,
+          reviewedById,
+          tx,
+        });
+
+        if (status === ApprovalStatusEnum.APPROVED) {
+          switch (approvalData.approval_type) {
+            case ApprovalTypeEnum.PRODUCT_ADDITION:
+              await this.processApprovedProductAddition(
+                approvalData.payload as RequestProductAdditionData,
+                tx,
+              );
+              break;
+            case ApprovalTypeEnum.PRODUCT_UPDATE:
+              await this.processApprovedProductUpdate();
+              break;
+            case ApprovalTypeEnum.SELLING_PRODUCT:
+              await this.processApprovedProductSelling();
+              break;
+            default:
+              throw new BadRequestException(
+                `Unsupported approval type: ${approvalData.approval_type}`,
+              );
+          }
+        }
+      },
+      {
+        isolationLevel: 'read committed', // Set the isolation level to 'read committed' for this transaction
+      },
+    );
   }
 }

@@ -19,13 +19,13 @@ export class IndexDto {
 
   @IsOptional()
   @IsEnum(ApprovalTypeEnum, {
-    message: `Type must be a valid ApprovalTypeEnum value (${Object.values(ApprovalTypeEnum).join(', ')})`,
+    message: `Type must be a valid enum value (${Object.values(ApprovalTypeEnum).join(', ')})`,
   })
   type?: ApprovalTypeEnum;
 
   @IsOptional()
   @IsEnum(ApprovalStatusEnum, {
-    message: `Status must be a valid ApprovalStatusEnum value (${Object.values(ApprovalStatusEnum).join(', ')})`,
+    message: `Status must be a valid enum value (${Object.values(ApprovalStatusEnum).join(', ')})`,
   })
   status?: ApprovalStatusEnum;
 

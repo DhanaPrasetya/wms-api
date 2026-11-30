@@ -1,5 +1,11 @@
+// ONCE IN A PRODUCTION ENVIRONMENT, DO NOT CHANGE
 export enum ApprovalStatusEnum {
   PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
+export enum ChangeApprovalStatusEnum {
   APPROVED = 'APPROVED',
   REJECTED = 'REJECTED',
 }

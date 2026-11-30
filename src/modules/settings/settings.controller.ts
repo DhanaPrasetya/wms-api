@@ -7,12 +7,13 @@ import { UpdateSettingDto } from './infrastructure/http/dto/update-setting.dto';
 import type { contextAccess } from './application/setting.service';
 import type { Response } from 'express';
 import { StandardResponse } from '../../common/decorators/standard-response.decorators';
+import { UserRolesEnum } from '../../enums/userRoles';
 
 @Controller('settings')
 export class SettingsController {
   constructor(private readonly settingService: SettingService) {}
 
-  @Auth('Root Admin')
+  @Auth(UserRolesEnum.ROOT_ADMIN)
   @StandardResponse()
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -25,7 +26,7 @@ export class SettingsController {
     return settings;
   }
 
-  @Auth('Root Admin')
+  @Auth(UserRolesEnum.ROOT_ADMIN)
   @StandardResponse()
   @Patch()
   @HttpCode(HttpStatus.OK)

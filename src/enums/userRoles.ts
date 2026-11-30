@@ -1,3 +1,5 @@
+// ONCE IN A PRODUCTION ENVIRONMENT, DO NOT CHANGE
+
 export enum UserRolesEnum {
   INVENTORY = 'Inventory Staff',
   MANAGER = 'Manager',

@@ -9,7 +9,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { AllExceptionsFilter } from './common/filters/all-exception.filter';
 import { ProductModule } from './modules/products/infrastructure/product.module';
 import { ApprovalModule } from './modules/approvals/infrastructure/approval.module';
-import { ProcessApprovalModule } from './modules/approvals/infrastructure/process.approval.module';
+import { ProcessingApprovalModule } from './modules/approvals/infrastructure/processing.approval.module';
 import { UomModule } from './modules/uom_metrics/infrastructure/uom.module';
 
 @Module({
@@ -24,7 +24,7 @@ import { UomModule } from './modules/uom_metrics/infrastructure/uom.module';
     SettingsModule,
     ProductModule,
     ApprovalModule,
-    ProcessApprovalModule,
+    ProcessingApprovalModule,
     UomModule,
   ],
 })
