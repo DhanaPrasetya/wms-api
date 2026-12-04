@@ -4,9 +4,10 @@ import {
   ArrayMinSize,
   IsArray,
   IsNotEmpty,
+  IsNumber,
+  IsPositive,
   IsString,
   IsUUID,
-  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
@@ -21,11 +22,9 @@ export class RequestPurchaseOrderItemDto {
   uom_id!: string;
 
   @IsNotEmpty({ message: 'Expected quantity is required' })
-  @IsString({ message: 'Expected quantity must be a string' })
-  @Matches(/^[1-9]\d*$/, {
-    message: 'Expected quantity must be a positive integer',
-  })
-  expected_quantity!: string;
+  @IsNumber({}, { message: 'Expected quantity must be a number' })
+  @IsPositive() // Ensures the number is > 0 (rejects 0 and negative numbers)
+  expected_quantity!: number;
 }
 
 export class RequestPurchaseOrderDto {

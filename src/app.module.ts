@@ -11,6 +11,8 @@ import { ProductModule } from './modules/products/infrastructure/product.module'
 import { ApprovalModule } from './modules/approvals/infrastructure/approval.module';
 import { ProcessingApprovalModule } from './modules/approvals/infrastructure/processing.approval.module';
 import { UomModule } from './modules/uom_metrics/infrastructure/uom.module';
+import { PurchaseOrderModule } from './modules/purchase_orders/infrastructure/purchase-order.module';
+import { ActivityLogsModule } from './modules/activity_logs/infrastructure/activity-logs.module'; // global module
 
 @Module({
   providers: [
@@ -26,6 +28,8 @@ import { UomModule } from './modules/uom_metrics/infrastructure/uom.module';
     ApprovalModule,
     ProcessingApprovalModule,
     UomModule,
+    PurchaseOrderModule,
+    ActivityLogsModule,
   ],
 })
 export class AppModule implements NestModule {

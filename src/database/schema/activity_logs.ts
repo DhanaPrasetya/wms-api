@@ -19,7 +19,7 @@ export const activityLogs = pgTable(
       .references(() => users.id)
       .notNull(),
     operation: varchar('operation', { length: 20 }).notNull(),
-    ai_agent: boolean('ai_agent').default(false).notNull(),
+    ai_agent: boolean('ai_agent').notNull(),
     description: text('description'),
     created_at: timestamp('created_at', { withTimezone: true }).defaultNow(),
   },

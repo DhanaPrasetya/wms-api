@@ -13,17 +13,19 @@ import type {
   PurchaseOrderData,
   PurchaseOrderInsertData,
   PurchaseOrderRepositoryInterface,
+  PurchaseOrderDataSchema,
 } from '../domain/port/purchase-order.repository.port';
+import { eq } from 'drizzle-orm';
 
 @Injectable()
 export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryInterface {
   constructor(@Inject(DATABASE) private readonly db: typeof database) {}
 
-  async index(): Promise<PurchaseOrderData[]> {
+  public async index(): Promise<PurchaseOrderData[]> {
     return this.db.select().from(schema.purchaseOrders);
   }
 
-  async insertPurchaseOrder(
+  public async insertPurchaseOrder(
     data: PurchaseOrderInsertData,
     tx?: DatabaseTransaction,
   ): Promise<PurchaseOrderData> {
@@ -54,5 +56,37 @@ export class DrizzlePurchaseOrderRepository implements PurchaseOrderRepositoryIn
 
       throw error;
     }
+  }
+
+  public async updatePurchaseOrderStatus(
+    poNumber: string,
+    status: string,
+    tx?: DatabaseTransaction,
+  ): Promise<void> {
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+
+    const updated: object[] = await executor
+      .update(schema.purchaseOrders)
+      .set({ status })
+      .where(eq(schema.purchaseOrders.po_number, poNumber))
+      .returning({ id: schema.purchaseOrders.id });
+
+    if (updated.length === 0) {
+      throw new BadRequestException('Purchase order does not exist');
+    }
+  }
+
+  public async findByPoNumber(
+    poNumber: string,
+    tx?: DatabaseTransaction,
+  ): Promise<PurchaseOrderData | null> {
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+    const [purchaseOrder]: PurchaseOrderDataSchema[] = await executor
+      .select()
+      .from(schema.purchaseOrders)
+      .where(eq(schema.purchaseOrders.po_number, poNumber))
+      .limit(1);
+
+    return purchaseOrder ?? null;
   }
 }

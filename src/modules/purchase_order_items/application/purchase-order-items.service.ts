@@ -17,11 +17,11 @@ export default class PurchaseOrderItemsService {
     return this.repository.index();
   }
 
-  batchInsertPurchaseOrderItems(
+  public async batchInsertPurchaseOrderItems(
     items: {
       product_id: string;
       uom_id: string;
-      expected_quantity: string;
+      expected_quantity: number;
     }[],
     purchaseOrderId: string,
     tx: DatabaseTransaction,
@@ -30,9 +30,21 @@ export default class PurchaseOrderItemsService {
       po_id: purchaseOrderId,
       product_id: item.product_id,
       uom_id: item.uom_id,
-      expected_quantity: Number(item.expected_quantity),
+      expected_quantity: item.expected_quantity,
     }));
 
     return this.repository.batchInsert(insertData, tx);
+  }
+
+  public async batchUpdatePurchaseOrderItems(
+    purchaseOrderId: string,
+    items: {
+      product_id: string;
+      uom_id: string;
+      received_quantity: number;
+    }[],
+    tx?: DatabaseTransaction,
+  ): Promise<void> {
+    return this.repository.batchUpdate(purchaseOrderId, items, tx);
   }
 }

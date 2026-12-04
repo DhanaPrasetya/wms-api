@@ -10,6 +10,8 @@ import type {
   ApprovalRepositoryInterface,
   ApprovalData,
   IndexParams,
+  createApprovalRequestParams,
+  ChangeApprovalStatusParams,
 } from '../domain/port/approval.repository.port';
 
 @Injectable()
@@ -74,54 +76,53 @@ export default class DrizzleApprovalRepository implements ApprovalRepositoryInte
     return approval ?? null;
   }
 
-  public async changeApprovalStatus({
-    id,
-    status,
-    reviewedById,
-    tx,
-  }: {
-    id: string;
-    status: string;
-    reviewedById: string;
-    tx?: DatabaseTransaction;
-  }): Promise<void> {
-    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+  public async changeApprovalStatus(
+    param: ChangeApprovalStatusParams,
+  ): Promise<void> {
+    const executor: typeof this.db | DatabaseTransaction = param.tx ?? this.db;
+
     await executor
       .update(schema.approvals)
       .set({
-        status,
-        reviewed_by: reviewedById,
+        status: param.status,
+        reviewed_by: param.reviewedById,
         reviewed_at: new Date(),
       })
-      .where(eq(schema.approvals.id, id));
+      .where(eq(schema.approvals.id, param.id));
   }
 
-  public async createApprovalRequest({
-    requestedByUserId,
-    reviewerRole,
-    approvalType,
-    title,
-    status,
-    data,
-    tx,
-  }: {
-    requestedByUserId: string;
-    reviewerRole: string;
-    approvalType: string;
-    title: string;
-    status: string;
-    data: object;
-    tx?: DatabaseTransaction;
-  }): Promise<void> {
-    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+  public async createApprovalRequest(
+    param: createApprovalRequestParams,
+  ): Promise<void> {
+    const executor: typeof this.db | DatabaseTransaction = param.tx ?? this.db;
 
     await executor.insert(schema.approvals).values({
-      requested_by: requestedByUserId,
-      approval_type: approvalType,
-      title,
-      payload: data,
-      status,
-      reviewer_role: reviewerRole,
+      requested_by: param.requestedByUserId,
+      approval_type: param.approvalType,
+      title: param.title,
+      payload: param.data,
+      status: param.status,
+      reviewer_role: param.reviewerRole,
     });
+  }
+
+  public async deleteApprovalRequest(
+    id: string,
+    requestedByUserId: string,
+    tx?: DatabaseTransaction,
+  ): Promise<ApprovalData | null> {
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+
+    const [deletedApproval] = await executor
+      .delete(schema.approvals)
+      .where(
+        and(
+          eq(schema.approvals.id, id),
+          eq(schema.approvals.requested_by, requestedByUserId),
+        ),
+      )
+      .returning();
+
+    return deletedApproval ?? null;
   }
 }

@@ -1,9 +1,15 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PURCHASE_ORDER_REPOSITORY_PORT } from '../domain/port/purchase-order.repository.port';
 import type {
   PurchaseOrderDataReturn,
   PurchaseOrderRepositoryInterface,
+  PurchaseOrderDataSchema,
 } from '../domain/port/purchase-order.repository.port';
 import ApprovalService from '../../approvals/application/approval.service';
 import { ApprovalTypeEnum } from '../../../enums/approvals';
@@ -16,6 +22,9 @@ import { DATABASE } from '../../../database/database.module';
 import { PurchaseOrderStatusEnum } from '../../../enums/purchaseOrder';
 import ProductService from '../../products/application/product.service';
 import UomService from '../../uom_metrics/application/uom.service';
+import PurchaseOrderItemsService from '../../purchase_order_items/application/purchase-order-items.service';
+import { ActivityLogsService } from '../../activity_logs/application/activity-logs.service';
+import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
 
 export type RequestPurchaseOrderData = {
   title: string;
@@ -23,7 +32,16 @@ export type RequestPurchaseOrderData = {
   items: {
     product_id: string;
     uom_id: string;
-    expected_quantity: string;
+    expected_quantity: number;
+  }[];
+};
+
+export type ValidatePurchaseOrderItemsData = {
+  status: PurchaseOrderStatusEnum;
+  products: {
+    product_id: string;
+    uom_id: string;
+    received_quantity: number;
   }[];
 };
 
@@ -33,15 +51,18 @@ export default class PurchaseOrderService {
     @Inject(DATABASE)
     private readonly db: typeof database,
     @Inject(PURCHASE_ORDER_REPOSITORY_PORT)
-    private readonly repository: PurchaseOrderRepositoryInterface,
+    private readonly purchaseOrderRepository: PurchaseOrderRepositoryInterface,
     private readonly approvalService: ApprovalService,
     private readonly productService: ProductService,
     private readonly uomService: UomService,
+    private readonly purchaseOrderItemsService: PurchaseOrderItemsService,
+    private readonly activityLogsService: ActivityLogsService,
   ) {}
 
   public async createPurchaseOrder(
     userId: string,
     purchaseOrderData: RequestPurchaseOrderData,
+    aiAgent: boolean,
   ): Promise<void> {
     await this.db.transaction(
       async (tx) => {
@@ -85,9 +106,16 @@ export default class PurchaseOrderService {
           data: updatedPurchaseOrderData,
           tx,
         });
+
+        await this.activityLogsService.createLog({
+          userId,
+          aiAgent,
+          operation: ActivityLogsOperationEnum.CREATE,
+          description: `User requested a new purchase order with title "${purchaseOrderData.title}"`,
+        });
       },
       {
-        isolationLevel: 'serializable',
+        isolationLevel: 'read committed',
       },
     );
   }
@@ -102,7 +130,7 @@ export default class PurchaseOrderService {
       .replaceAll('-', '');
     const poNumber: string = `PO-${datePart}-${randomUUID().slice(0, 8).toUpperCase()}`;
 
-    return this.repository.insertPurchaseOrder(
+    return this.purchaseOrderRepository.insertPurchaseOrder(
       {
         po_number: poNumber,
         supplier_name: purchaseOrderData.supplier_name,
@@ -112,7 +140,54 @@ export default class PurchaseOrderService {
     );
   }
 
+  public async updatePurchaseOrderData(
+    userId: string,
+    po_number: string,
+    validatePurchaseOrderItemsData: ValidatePurchaseOrderItemsData,
+  ): Promise<void> {
+    await this.db.transaction(
+      async (tx) => {
+        const purchaseOrderData: PurchaseOrderDataSchema | null =
+          await this.purchaseOrderRepository.findByPoNumber(po_number, tx);
+
+        if (!purchaseOrderData) {
+          throw new NotFoundException('Purchase order does not exist');
+        }
+
+        if (
+          purchaseOrderData.status === PurchaseOrderStatusEnum.COMPLETED ||
+          purchaseOrderData.status === PurchaseOrderStatusEnum.CANCELLED
+        ) {
+          throw new BadRequestException(
+            'Purchase order is already completed or cancelled',
+          );
+        }
+
+        await this.purchaseOrderRepository.updatePurchaseOrderStatus(
+          po_number,
+          validatePurchaseOrderItemsData.status,
+          tx,
+        );
+
+        await this.purchaseOrderItemsService.batchUpdatePurchaseOrderItems(
+          purchaseOrderData.id,
+          validatePurchaseOrderItemsData.products,
+        );
+
+        await this.activityLogsService.createLog({
+          userId,
+          aiAgent: false,
+          operation: ActivityLogsOperationEnum.UPDATE,
+          description: `User updated purchase order with PO number "${po_number}" to status "${validatePurchaseOrderItemsData.status}"`,
+        });
+      },
+      {
+        isolationLevel: 'read committed',
+      },
+    );
+  }
+
   index() {
-    return this.repository.index();
+    return this.purchaseOrderRepository.index();
   }
 }

@@ -15,6 +15,7 @@ import {
   OIDC_PROVIDER,
   PRIVATE_KEY,
 } from './oidc.constant';
+import { v4 as uuidv4 } from 'uuid';
 type Jwks = NonNullable<Configuration['jwks']>;
 
 /** Convert a PEM private key (PKCS#1 or PKCS#8) into the JWKS shape oidc-provider expects. */
@@ -66,9 +67,12 @@ export const oidcProviderFactory: FactoryProvider<Promise<OidcProvider>> = {
         const user: UserLoginData = await userService.findbyId(token.accountId);
 
         return {
+          // JwtPayload shape from 'auth.service.ts'
           id: user.id,
           name: user.name,
           role: user.role,
+          jti: uuidv4(),
+          ai_agent: true, // for mcp server
         };
       },
 

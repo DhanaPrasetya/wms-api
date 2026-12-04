@@ -18,4 +18,13 @@ export interface PurchaseOrderItemsRepositoryInterface {
     items: PurchaseOrderItemInsertData[],
     tx?: DatabaseTransaction,
   ): Promise<void>;
+  batchUpdate(
+    purchaseOrderId: string,
+    items: {
+      product_id: string;
+      uom_id: string;
+      received_quantity: number;
+    }[],
+    tx?: DatabaseTransaction,
+  ): Promise<void>;
 }

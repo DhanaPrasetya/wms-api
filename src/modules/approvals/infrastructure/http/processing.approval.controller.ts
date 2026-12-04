@@ -28,6 +28,7 @@ export default class ApprovalsController {
       status: data.status,
       reviewedById: user.id,
       reviewerRole: user.role,
+      aiAgent: user.ai_agent,
     });
 
     return { message: 'Approval status changed successfully' };

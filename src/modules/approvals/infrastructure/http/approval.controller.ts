@@ -1,4 +1,11 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  Param,
+  Delete,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import ApprovalService from '../../application/approval.service';
 import {
   Auth,
@@ -29,5 +36,19 @@ export default class ApprovalsController {
       status: reqQuery.status,
       type: reqQuery.type,
     });
+  }
+
+  @Auth()
+  @StandardResponse()
+  @Delete(':id')
+  async deleteSelfPendingApprovalRequest(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.approvalService.deleteSelfPendingApprovalRequest(
+      id,
+      user.id,
+      user.ai_agent,
+    );
   }
 }

@@ -20,6 +20,8 @@ import {
 } from '../../../database/config/drizzleConnection';
 import { DATABASE } from '../../../database/database.module';
 import UomService from '../../uom_metrics/application/uom.service';
+import { ActivityLogsService } from '../../activity_logs/application/activity-logs.service';
+import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
 
 export type RequestProductAdditionData = {
   name: string;
@@ -43,9 +45,9 @@ export default class ProductService {
     private readonly db: typeof database,
     @Inject(PRODUCT_REPOSITORY_PORT)
     private readonly productRepository: ProductRepositoryInterface,
-    @Inject(ApprovalService)
     private readonly approvalService: ApprovalService,
-    @Inject(UomService)
+
+    private readonly activityLogsService: ActivityLogsService,
     private readonly uomService: UomService,
   ) {}
 
@@ -67,6 +69,7 @@ export default class ProductService {
   public async requestProductAddition(
     userId: string,
     param: RequestProductAdditionData,
+    aiAgent: boolean,
   ): Promise<void> {
     let baseUomCount: number = 0;
 
@@ -108,6 +111,14 @@ export default class ProductService {
           reviewerRole: UserRolesEnum.MANAGER,
           title: param.title,
           data: param,
+          tx,
+        });
+
+        await this.activityLogsService.createLog({
+          userId,
+          aiAgent,
+          operation: ActivityLogsOperationEnum.CREATE,
+          description: `User requested product addition with title: ${param.title}.`,
           tx,
         });
       },

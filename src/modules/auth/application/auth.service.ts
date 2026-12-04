@@ -21,6 +21,7 @@ export interface JwtPayload {
   name: string;
   role: string;
   jti: string; // Unique identifier for the JWT
+  ai_agent: boolean; // Indicates if the token is for an AI agent
   iat?: number;
   exp?: number;
 }
@@ -93,6 +94,7 @@ export class AuthService {
       id: user.id,
       name: user.name,
       role: user.role,
+      ai_agent: false,
       jti: uuidv4(),
     };
 

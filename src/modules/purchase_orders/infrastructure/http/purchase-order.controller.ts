@@ -1,4 +1,4 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, Param, Patch } from '@nestjs/common';
 import PurchaseOrderService from '../../application/purchase-order.service';
 import { Auth } from '../../../../common/decorators/auth.decorators';
 import { UserRolesEnum } from '../../../../enums/userRoles';
@@ -6,6 +6,7 @@ import { CurrentUser } from '../../../../common/decorators/auth.decorators';
 import type { AuthenticatedUser } from '../../../../common/decorators/auth.decorators';
 import { StandardResponse } from '../../../../common/decorators/standard-response.decorators';
 import { RequestPurchaseOrderDto } from './dto/request-purchase-order.dto';
+import { ValidatePurchaseOrderItemsDto } from './dto/validate-purchase-order-items.dto';
 
 @Controller('purchase-orders')
 export class PurchaseOrderController {
@@ -18,6 +19,25 @@ export class PurchaseOrderController {
     @Body() body: RequestPurchaseOrderDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.purchaseOrderService.createPurchaseOrder(user.id, body);
+    await this.purchaseOrderService.createPurchaseOrder(
+      user.id,
+      body,
+      user.ai_agent,
+    );
+  }
+
+  @Auth(UserRolesEnum.INVENTORY)
+  @StandardResponse()
+  @Patch(':po_number')
+  async validatePurchaseOrderData(
+    @Body() body: ValidatePurchaseOrderItemsDto,
+    @Param('po_number') po_number: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.purchaseOrderService.updatePurchaseOrderData(
+      user.id,
+      po_number,
+      body,
+    );
   }
 }

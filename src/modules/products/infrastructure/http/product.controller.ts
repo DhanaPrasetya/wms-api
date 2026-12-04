@@ -38,6 +38,10 @@ export default class ProductController {
     @Body() body: RequestProductAdditionDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.productService.requestProductAddition(user.id, body);
+    await this.productService.requestProductAddition(
+      user.id,
+      body,
+      user.ai_agent,
+    );
   }
 }

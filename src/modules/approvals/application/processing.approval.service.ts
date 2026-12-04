@@ -22,6 +22,16 @@ import PurchaseOrderService from '../../purchase_orders/application/purchase-ord
 import type { RequestPurchaseOrderData } from '../../purchase_orders/application/purchase-order.service';
 import PurchaseOrderItemsService from '../../purchase_order_items/application/purchase-order-items.service';
 import type { PurchaseOrderDataReturn } from '../../purchase_orders/domain/port/purchase-order.repository.port';
+import { ActivityLogsService } from '../../activity_logs/application/activity-logs.service';
+import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
+
+export type ChangeApprovalStatusParams = {
+  id: string;
+  status: string;
+  reviewedById: string;
+  reviewerRole: string;
+  aiAgent: boolean;
+};
 
 @Injectable()
 export default class ProcessingApprovalService {
@@ -34,6 +44,7 @@ export default class ProcessingApprovalService {
     private readonly uomService: UomService,
     private readonly purchaseOrderService: PurchaseOrderService,
     private readonly purchaseOrderItemsService: PurchaseOrderItemsService,
+    private readonly activityLogsService: ActivityLogsService,
   ) {}
 
   private async processApprovedProductAddition(
@@ -72,25 +83,17 @@ export default class ProcessingApprovalService {
 
   private async processApprovedProductSelling(): Promise<void> {}
 
-  public async changeApprovalStatus({
-    id,
-    status,
-    reviewedById,
-    reviewerRole,
-  }: {
-    id: string;
-    status: string;
-    reviewedById: string;
-    reviewerRole: string;
-  }): Promise<void> {
+  public async changeApprovalStatus(
+    params: ChangeApprovalStatusParams,
+  ): Promise<void> {
     await this.db.transaction(
       async (tx) => {
         // Start a database transaction
 
         const approvalData: ApprovalData | null =
           await this.approvalRepository.findByIdAndReviewerRole(
-            id,
-            reviewerRole,
+            params.id,
+            params.reviewerRole,
             tx,
           );
 
@@ -129,10 +132,17 @@ export default class ProcessingApprovalService {
         }
 
         await this.approvalRepository.changeApprovalStatus({
-          id,
-          status,
-          reviewedById,
+          id: params.id,
+          status: params.status,
+          reviewedById: params.reviewedById,
           tx,
+        });
+
+        await this.activityLogsService.createLog({
+          userId: params.reviewedById,
+          aiAgent: params.aiAgent,
+          description: `User changed approval status from ${approvalData.status} to ${params.status} for approval request with ID: ${params.id}`,
+          operation: ActivityLogsOperationEnum.UPDATE,
         });
       },
       {

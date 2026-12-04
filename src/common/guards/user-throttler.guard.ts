@@ -27,9 +27,9 @@ export class UserThrottlerGuard implements CanActivate {
       remainingTtlInSecond: number;
     } = await this.cacheService.isPassUserIdRateLimit(req.user.id);
 
-    if (!result.isPass) {
-      throw new ThrottlerException('Too many requests');
-    }
+    // if (!result.isPass) {
+    //   throw new ThrottlerException('Too many requests');
+    // }
 
     return true;
   }

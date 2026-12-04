@@ -13,10 +13,28 @@ export type PurchaseOrderInsertData = Pick<
   'po_number' | 'supplier_name' | 'status'
 >;
 
+export type PurchaseOrderDataSchema = {
+  id: string;
+  po_number: string;
+  supplier_name: string;
+  status: string;
+  created_at: Date;
+  updated_at: Date | null;
+};
+
 export interface PurchaseOrderRepositoryInterface {
   index(): Promise<PurchaseOrderData[]>;
   insertPurchaseOrder(
     data: PurchaseOrderInsertData,
     tx?: DatabaseTransaction,
   ): Promise<PurchaseOrderDataReturn>;
+  findByPoNumber(
+    poNumber: string,
+    tx?: DatabaseTransaction,
+  ): Promise<PurchaseOrderDataSchema | null>;
+  updatePurchaseOrderStatus(
+    poNumber: string,
+    status: string,
+    tx?: DatabaseTransaction,
+  ): Promise<void>;
 }

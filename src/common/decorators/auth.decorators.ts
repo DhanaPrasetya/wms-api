@@ -14,6 +14,7 @@ export interface AuthenticatedUser {
   name: string;
   role: string;
   jti: string;
+  ai_agent: boolean; // Indicates if the token is for an AI agent
   iat?: number;
   exp?: number;
 }

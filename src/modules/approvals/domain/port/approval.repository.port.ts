@@ -28,13 +28,21 @@ export type IndexParams = {
   type?: string;
 };
 
-export type RequestApprovalParams = {
-  requestedById: string;
+export type createApprovalRequestParams = {
+  requestedByUserId: string;
   reviewerRole: string;
   approvalType: string;
   title: string;
-  payload: object;
-  description?: string;
+  status: string;
+  data: object;
+  tx?: DatabaseTransaction;
+};
+
+export type ChangeApprovalStatusParams = {
+  id: string;
+  status: string;
+  reviewedById: string;
+  tx?: DatabaseTransaction;
 };
 
 export interface ApprovalRepositoryInterface {
@@ -44,32 +52,11 @@ export interface ApprovalRepositoryInterface {
     reviewerRole: string,
     tx?: DatabaseTransaction,
   ): Promise<ApprovalData | null>;
-  createApprovalRequest({
-    requestedByUserId,
-    reviewerRole,
-    approvalType,
-    title,
-    status,
-    data,
-    tx,
-  }: {
-    requestedByUserId: string;
-    reviewerRole: string;
-    approvalType: string;
-    title: string;
-    status: string;
-    data: object;
-    tx?: DatabaseTransaction;
-  }): Promise<void>;
-  changeApprovalStatus({
-    id,
-    status,
-    reviewedById,
-    tx,
-  }: {
-    id: string;
-    status: string;
-    reviewedById: string;
-    tx?: DatabaseTransaction;
-  }): Promise<void>;
+  createApprovalRequest(params: createApprovalRequestParams): Promise<void>;
+  changeApprovalStatus(params: ChangeApprovalStatusParams): Promise<void>;
+  deleteApprovalRequest(
+    id: string,
+    requestedByUserId: string,
+    tx?: DatabaseTransaction,
+  ): Promise<ApprovalData | null>;
 }

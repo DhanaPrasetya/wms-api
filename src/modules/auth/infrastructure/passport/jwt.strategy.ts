@@ -9,6 +9,8 @@ import { CacheService } from '../../../../cache/application/cache.service';
 import { SettingService } from '../../../settings/application/setting.service';
 import { UserRolesEnum } from '../../../../enums/userRoles';
 import { ContextAccessError } from '../../../../enums/contextAccess';
+import { ActivityLogsService } from '../../../activity_logs/application/activity-logs.service';
+import { ActivityLogsOperationEnum } from '../../../../enums/activityLogsOperation';
 
 function getPublicKey(): string {
   const encodedPublicKey: string | undefined = process.env.BASE64_PUBLIC_KEY;
@@ -25,6 +27,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     private readonly cacheService: CacheService,
     private readonly settingsService: SettingService,
+    private readonly activityLogsService: ActivityLogsService,
   ) {
     super({
       jwtFromRequest: (req: Request) =>
@@ -77,10 +80,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       );
     }
 
+    await this.activityLogsService.createLog({
+      userId: payload.id,
+      operation: ActivityLogsOperationEnum.LOGIN,
+      aiAgent: false,
+      description: `User ${payload.name} logged in`,
+    });
+
     return {
       id: payload.id,
       name: payload.name,
       role: payload.role,
+      ai_agent: payload.ai_agent,
       jti: payload.jti,
       iat: payload.iat,
       exp: payload.exp,
