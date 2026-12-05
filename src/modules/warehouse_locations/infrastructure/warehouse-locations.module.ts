@@ -3,6 +3,7 @@ import { WAREHOUSE_LOCATIONS_REPOSITORY_PORT } from '../domain/port/warehouse-lo
 import { WarehouseLocationsService } from '../application/warehouse-locations.service';
 import { DrizzleWarehouseLocationsRepository } from './drizzle.warehouse-locations.repository';
 import { WarehouseLocationsController } from './http/warehouse-locations.controller';
+import { ApprovalModule } from '../../approvals/infrastructure/approval.module';
 
 @Module({
   controllers: [WarehouseLocationsController],
@@ -14,5 +15,6 @@ import { WarehouseLocationsController } from './http/warehouse-locations.control
     },
   ],
   exports: [WarehouseLocationsService],
+  imports: [ApprovalModule],
 })
 export class WarehouseLocationsModule {}

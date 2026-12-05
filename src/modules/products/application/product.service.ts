@@ -1,14 +1,9 @@
-import {
-  Injectable,
-  Inject,
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, Inject, ConflictException } from '@nestjs/common';
 import { PRODUCT_REPOSITORY_PORT } from '../domain/port/product.repository.port';
 import type {
   ProductData,
-  ProductInsertData,
   ProductRepositoryInterface,
+  ProductsInsertData,
 } from '../domain/port/product.repository.port';
 import { defaultPage, defaultLimit } from '../../../enums/pagination';
 import { ApprovalTypeEnum } from '../../../enums/approvals';
@@ -24,17 +19,19 @@ import { ActivityLogsService } from '../../activity_logs/application/activity-lo
 import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
 
 export type RequestProductAdditionData = {
-  name: string;
   title: string;
-  ean_code: string;
-  description?: string;
-  uom_metrics: {
-    barcode: string;
-    barcode_type: string;
-    uom_name: string;
-    multiplier: number;
-    metric_name: string;
-    is_base_uom: boolean;
+  products: {
+    name: string;
+    ean_code: string;
+    description?: string;
+    uom_metrics: {
+      barcode: string;
+      barcode_type: string;
+      uom_name: string;
+      multiplier: number;
+      metric_name: string;
+      is_base_uom: boolean;
+    }[];
   }[];
 };
 
@@ -71,28 +68,44 @@ export default class ProductService {
     param: RequestProductAdditionData,
     aiAgent: boolean,
   ): Promise<void> {
-    let baseUomCount: number = 0;
+    let eanCodesArray: string[] = [];
 
-    for (const uom of param.uom_metrics) {
-      if (uom.is_base_uom) {
-        baseUomCount += 1;
+    for (const product of param.products) {
+      if (eanCodesArray.includes(product.ean_code)) {
+        throw new ConflictException(
+          `Duplicate EAN code found: ${product.ean_code}`,
+        );
+      }
+      eanCodesArray.push(product.ean_code);
+    }
 
-        if (baseUomCount > 1) {
-          throw new BadRequestException('Only one base UOM is allowed !');
-        }
+    for (const product of param.products) {
+      const baseUomCount: number = product.uom_metrics.filter(
+        (uom) => uom.is_base_uom,
+      ).length;
+
+      if (baseUomCount > 1) {
+        throw new ConflictException(
+          'Only one base UOM is allowed for each product!',
+        );
       }
     }
 
-    const uomBarcodes: string[] = param.uom_metrics.map((uom) => uom.barcode);
+    const uomBarcodes: string[] = param.products
+      .flatMap((product) => product.uom_metrics)
+      .map((uom) => uom.barcode);
 
     await this.db.transaction(
       async (tx) => {
-        const existingProduct: ProductData | null =
-          await this.productRepository.findByEanCode(param.ean_code, tx);
+        const existingProduct: boolean =
+          await this.productRepository.isDuplicateEansCodeExist(
+            eanCodesArray,
+            tx,
+          );
 
         if (existingProduct) {
           throw new ConflictException(
-            `Product with EAN code ${param.ean_code} already exists.`,
+            `One or more ean codes already exists in the system.`,
           );
         }
 
@@ -123,16 +136,16 @@ export default class ProductService {
         });
       },
       {
-        isolationLevel: 'serializable',
+        isolationLevel: 'read committed',
       },
     );
   }
 
-  public async insertProduct(
-    data: ProductInsertData,
+  public async insertProducts(
+    data: ProductsInsertData,
     tx?: DatabaseTransaction,
-  ): Promise<ProductData> {
-    const productData: ProductData = await this.productRepository.insert(
+  ): Promise<ProductData[]> {
+    const productData: ProductData[] = await this.productRepository.batchInsert(
       data,
       tx,
     );

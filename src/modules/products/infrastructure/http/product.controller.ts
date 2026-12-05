@@ -7,7 +7,7 @@ import {
 import type { AuthenticatedUser } from '../../../../common/decorators/auth.decorators';
 import { StandardResponse } from '../../../../common/decorators/standard-response.decorators';
 import { IndexDto } from './dto/index.dto';
-import { RequestProductAdditionDto } from './dto/RequestProductAddition.dto';
+import { RequestProductsadditionDto } from './dto/request-products-addition.dto';
 import { UserRolesEnum } from '../../../../enums/userRoles';
 
 @Controller('products')
@@ -35,7 +35,7 @@ export default class ProductController {
   @StandardResponse()
   @Post()
   async requestProductAddition(
-    @Body() body: RequestProductAdditionDto,
+    @Body() body: RequestProductsadditionDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     await this.productService.requestProductAddition(

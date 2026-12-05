@@ -1,6 +1,6 @@
 import argon2 from 'argon2';
 import { database } from '../config/drizzleConnection';
-import { users, settings } from '../schema';
+import { users, settings, warehouseLocations } from '../schema';
 import { SettingsEnum } from '../../enums/settings';
 import { UserRolesEnum } from '../../enums/userRoles';
 
@@ -44,6 +44,16 @@ async function seed() {
       .insert(users)
       .values(rootAdminData)
       .onConflictDoNothing({ target: users.email });
+
+    console.log('Seeding PO DOCK location...');
+    await database
+      .insert(warehouseLocations)
+      .values({
+        location_code: 'A-1 Dock',
+        zone: 'A-1',
+        is_po_dock_location: true,
+      })
+      .onConflictDoNothing({ target: warehouseLocations.location_code });
 
     console.log('✅ Seeding completed successfully!');
   } catch (error) {

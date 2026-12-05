@@ -7,7 +7,7 @@ import { ConflictException } from '@nestjs/common';
 import {
   ProductData,
   ProductRepositoryInterface,
-  ProductInsertData,
+  ProductsInsertData,
 } from '../domain/port/product.repository.port';
 import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 import { isDatabaseError } from '../../../common/helper/db-error.utils';
@@ -54,14 +54,14 @@ export default class DrizzleProductRepository implements ProductRepositoryInterf
     });
   }
 
-  public async insert(
-    data: ProductInsertData,
+  public async batchInsert(
+    data: ProductsInsertData,
     tx?: DatabaseTransaction,
-  ): Promise<ProductData> {
+  ): Promise<ProductData[]> {
     try {
       const executor: typeof this.db | DatabaseTransaction = tx ?? this.db; // Use the provided transaction if available, otherwise use the default database connection
 
-      const [insertedData]: ProductData[] = await executor
+      const insertedData: ProductData[] = await executor
         .insert(schema.products)
         .values(data)
         .returning();
@@ -77,7 +77,7 @@ export default class DrizzleProductRepository implements ProductRepositoryInterf
 
         if (errorCode === '23505') {
           throw new ConflictException(
-            'Product with this EAN code already exists!',
+            'Product with same EAN code already exists!',
           );
         }
       }
@@ -101,6 +101,30 @@ export default class DrizzleProductRepository implements ProductRepositoryInterf
       });
 
     return product ?? null;
+  }
+
+  public async isDuplicateEansCodeExist(
+    ean_codes: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<boolean> {
+    const uniqueEanCodes: string[] = [...new Set(ean_codes)]; // Remove duplicates from the input array
+    if (uniqueEanCodes.length === 0) {
+      return false;
+    }
+
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+
+    const existingProducts: { ean_code: string }[] = await executor
+      .select({ ean_code: schema.products.ean_code })
+      .from(schema.products)
+      .where(
+        and(
+          inArray(schema.products.ean_code, uniqueEanCodes),
+          isNull(schema.products.deleted_at),
+        ),
+      );
+
+    return existingProducts.length > 0;
   }
 
   public async isProductExist(

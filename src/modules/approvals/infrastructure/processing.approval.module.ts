@@ -7,6 +7,7 @@ import { UomModule } from '../../uom_metrics/infrastructure/uom.module';
 import ProcessingApprovalController from './http/processing.approval.controller';
 import { PurchaseOrderModule } from '../../purchase_orders/infrastructure/purchase-order.module';
 import { PurchaseOrderItemsModule } from '../../purchase_order_items/infrastructure/purchase-order-items.module';
+import { WarehouseLocationsModule } from '../../warehouse_locations/infrastructure/warehouse-locations.module';
 
 @Module({
   controllers: [ProcessingApprovalController],
@@ -22,6 +23,7 @@ import { PurchaseOrderItemsModule } from '../../purchase_order_items/infrastruct
     UomModule,
     PurchaseOrderModule,
     PurchaseOrderItemsModule,
+    WarehouseLocationsModule,
   ],
   exports: [ProcessingApprovalService],
 })

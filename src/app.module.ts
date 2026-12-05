@@ -13,6 +13,7 @@ import { ProcessingApprovalModule } from './modules/approvals/infrastructure/pro
 import { UomModule } from './modules/uom_metrics/infrastructure/uom.module';
 import { PurchaseOrderModule } from './modules/purchase_orders/infrastructure/purchase-order.module';
 import { ActivityLogsModule } from './modules/activity_logs/infrastructure/activity-logs.module'; // global module
+import { WarehouseLocationsModule } from './modules/warehouse_locations/infrastructure/warehouse-locations.module';
 
 @Module({
   providers: [
@@ -30,6 +31,7 @@ import { ActivityLogsModule } from './modules/activity_logs/infrastructure/activ
     UomModule,
     PurchaseOrderModule,
     ActivityLogsModule,
+    WarehouseLocationsModule,
   ],
 })
 export class AppModule implements NestModule {

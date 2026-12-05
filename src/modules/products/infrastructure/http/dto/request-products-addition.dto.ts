@@ -1,8 +1,9 @@
 import {
-  ArrayMinSize,
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -12,7 +13,6 @@ import {
   MaxLength,
   Min,
   ValidateNested,
-  IsEnum,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { BarcodeTypeEnum } from '../../../../../enums/uoms';
@@ -25,11 +25,10 @@ export class UomMetricDto {
   barcode!: string;
 
   @IsNotEmpty({ message: 'barcode_type is required' })
-  @IsString({ message: 'barcode_type must be a string' })
   @IsEnum(BarcodeTypeEnum, {
     message: `barcode_type must be either ${Object.values(BarcodeTypeEnum).join(', ')}`,
   })
-  barcode_type!: string;
+  barcode_type!: BarcodeTypeEnum;
 
   @IsNotEmpty({ message: 'UOM name is required' })
   @IsString({ message: 'UOM name must be a string' })
@@ -44,7 +43,7 @@ export class UomMetricDto {
 
   @IsNotEmpty({ message: 'Metric name is required' })
   @IsString({ message: 'Metric name must be a string' })
-  @MaxLength(100, { message: 'Metric name cannot exceed 100 characters' })
+  @MaxLength(100, { message: 'Metric name must not exceed 100 characters' })
   metric_name!: string;
 
   @IsNotEmpty({ message: 'is_base_uom flag is required' })
@@ -52,11 +51,7 @@ export class UomMetricDto {
   is_base_uom!: boolean;
 }
 
-export class RequestProductAdditionDto {
-  @IsString({ message: 'Title must be a string' })
-  @MaxLength(255, { message: 'Title cannot exceed 255 characters' })
-  title: string;
-
+export class ProductItemDto {
   @IsNotEmpty({ message: 'Product name is required' })
   @IsString({ message: 'Product name must be a string' })
   @MaxLength(255, { message: 'Product name cannot exceed 255 characters' })
@@ -76,7 +71,21 @@ export class RequestProductAdditionDto {
   @IsArray({ message: 'uom_metrics must be an array' })
   @ArrayMinSize(1, { message: 'At least one UOM metric is required' })
   @ArrayMaxSize(3, { message: 'A maximum of 3 UOM metrics are allowed' })
-  @ValidateNested({ each: true }) // Validates every object inside the array
-  @Type(() => UomMetricDto) // Instantiates each plain object as UomMetricDto
+  @ValidateNested({ each: true })
+  @Type(() => UomMetricDto)
   uom_metrics!: UomMetricDto[];
+}
+
+export class RequestProductsadditionDto {
+  @IsNotEmpty({ message: 'Title is required' })
+  @IsString({ message: 'Title must be a string' })
+  @MaxLength(255, { message: 'Title cannot exceed 255 characters' })
+  title!: string;
+
+  @IsArray({ message: 'Products must be an array' })
+  @ArrayMinSize(1, { message: 'At least one product is required' })
+  @ArrayMaxSize(10, { message: 'A maximum of 10 products are allowed' })
+  @ValidateNested({ each: true })
+  @Type(() => ProductItemDto)
+  products!: ProductItemDto[];
 }

@@ -12,10 +12,10 @@ import { ApprovalData } from '../domain/port/approval.repository.port';
 import { ApprovalStatusEnum, ApprovalTypeEnum } from '../../../enums/approvals';
 import type { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 import ProductService from '../../products/application/product.service';
-import type { RequestProductAdditionData } from '../../products/application/product.service';
 import type {
   ProductData,
-  ProductInsertData,
+  ProductInsertPayload,
+  ProductsInsertData,
 } from '../../products/domain/port/product.repository.port';
 import UomService from '../../uom_metrics/application/uom.service';
 import PurchaseOrderService from '../../purchase_orders/application/purchase-order.service';
@@ -24,6 +24,11 @@ import PurchaseOrderItemsService from '../../purchase_order_items/application/pu
 import type { PurchaseOrderDataReturn } from '../../purchase_orders/domain/port/purchase-order.repository.port';
 import { ActivityLogsService } from '../../activity_logs/application/activity-logs.service';
 import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
+import { WarehouseLocationsService } from '../../warehouse_locations/application/warehouse-locations.service';
+import {
+  InsertWarehouseLocationData,
+  UpdateWarehouseLocationData,
+} from '../../warehouse_locations/domain/port/warehouse-locations.repository.port';
 
 export type ChangeApprovalStatusParams = {
   id: string;
@@ -45,24 +50,32 @@ export default class ProcessingApprovalService {
     private readonly purchaseOrderService: PurchaseOrderService,
     private readonly purchaseOrderItemsService: PurchaseOrderItemsService,
     private readonly activityLogsService: ActivityLogsService,
+    private readonly warehouseLocationsService: WarehouseLocationsService,
   ) {}
 
   private async processApprovedProductAddition(
-    payload: RequestProductAdditionData,
+    payload: ProductInsertPayload,
     tx: DatabaseTransaction,
   ): Promise<void> {
-    const productData: ProductInsertData = {
-      name: payload.name,
-      ean_code: payload.ean_code,
-      description: payload.description,
-    };
+    const productData: ProductsInsertData = payload.products.map((product) => ({
+      name: product.name,
+      ean_code: product.ean_code,
+      description: product.description,
+    }));
 
-    const returnedProductData: ProductData =
-      await this.productService.insertProduct(productData, tx);
+    // batch insert products and get the inserted product data id
+    const returnedProductData: ProductData[] =
+      await this.productService.insertProducts(productData, tx);
 
-    await this.uomService.insertMultipleUom(
-      returnedProductData.id,
-      payload.uom_metrics,
+    if (returnedProductData.length !== payload.products.length) {
+      throw new Error('Inserted product count does not match approval payload');
+    }
+
+    await this.uomService.insertMultipleUoms(
+      payload.products.map((product, index) => ({
+        productId: returnedProductData[index].id,
+        uoms: product.uom_metrics,
+      })),
       tx,
     );
   }
@@ -81,7 +94,19 @@ export default class ProcessingApprovalService {
     );
   }
 
-  private async processApprovedProductSelling(): Promise<void> {}
+  private async processApprovedWarehouseLocationsAddition(
+    payload: InsertWarehouseLocationData,
+    tx: DatabaseTransaction,
+  ): Promise<void> {
+    await this.warehouseLocationsService.insertWarehouseLocations(payload, tx);
+  }
+
+  private async processApprovedWarehouseLocationsUpdate(
+    payload: UpdateWarehouseLocationData,
+    tx: DatabaseTransaction,
+  ): Promise<void> {
+    await this.warehouseLocationsService.updateWarehouseLocations(payload, tx);
+  }
 
   public async changeApprovalStatus(
     params: ChangeApprovalStatusParams,
@@ -89,6 +114,15 @@ export default class ProcessingApprovalService {
     await this.db.transaction(
       async (tx) => {
         // Start a database transaction
+
+        if (
+          params.status !== ApprovalStatusEnum.APPROVED &&
+          params.status !== ApprovalStatusEnum.REJECTED
+        ) {
+          throw new BadRequestException(
+            `Invalid approval status: ${params.status}`,
+          );
+        }
 
         const approvalData: ApprovalData | null =
           await this.approvalRepository.findByIdAndReviewerRole(
@@ -107,11 +141,11 @@ export default class ProcessingApprovalService {
           );
         }
 
-        if (status === ApprovalStatusEnum.APPROVED) {
+        if (params.status === ApprovalStatusEnum.APPROVED) {
           switch (approvalData.approval_type) {
             case ApprovalTypeEnum.PRODUCT_ADDITION:
               await this.processApprovedProductAddition(
-                approvalData.payload as RequestProductAdditionData,
+                approvalData.payload as ProductInsertPayload,
                 tx,
               );
               break;
@@ -121,8 +155,20 @@ export default class ProcessingApprovalService {
                 tx,
               );
               break;
+            case ApprovalTypeEnum.WAREHOUSE_LOCATIONS_ADDITION:
+              await this.processApprovedWarehouseLocationsAddition(
+                approvalData.payload as InsertWarehouseLocationData,
+                tx,
+              );
+              break;
+            case ApprovalTypeEnum.WAREHOUSE_LOCATIONS_UPDATE:
+              await this.processApprovedWarehouseLocationsUpdate(
+                approvalData.payload as UpdateWarehouseLocationData,
+                tx,
+              );
+              break;
+            case ApprovalTypeEnum.PRODUCT_DELETE:
             case ApprovalTypeEnum.SELLING_PRODUCT:
-              await this.processApprovedProductSelling();
               break;
             default:
               throw new BadRequestException(
@@ -143,6 +189,7 @@ export default class ProcessingApprovalService {
           aiAgent: params.aiAgent,
           description: `User changed approval status from ${approvalData.status} to ${params.status} for approval request with ID: ${params.id}`,
           operation: ActivityLogsOperationEnum.UPDATE,
+          tx,
         });
       },
       {

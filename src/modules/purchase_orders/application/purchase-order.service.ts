@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PURCHASE_ORDER_REPOSITORY_PORT } from '../domain/port/purchase-order.repository.port';
@@ -112,6 +113,7 @@ export default class PurchaseOrderService {
           aiAgent,
           operation: ActivityLogsOperationEnum.CREATE,
           description: `User requested a new purchase order with title "${purchaseOrderData.title}"`,
+          tx,
         });
       },
       {
@@ -158,7 +160,7 @@ export default class PurchaseOrderService {
           purchaseOrderData.status === PurchaseOrderStatusEnum.COMPLETED ||
           purchaseOrderData.status === PurchaseOrderStatusEnum.CANCELLED
         ) {
-          throw new BadRequestException(
+          throw new ConflictException(
             'Purchase order is already completed or cancelled',
           );
         }
@@ -172,6 +174,7 @@ export default class PurchaseOrderService {
         await this.purchaseOrderItemsService.batchUpdatePurchaseOrderItems(
           purchaseOrderData.id,
           validatePurchaseOrderItemsData.products,
+          tx,
         );
 
         await this.activityLogsService.createLog({
@@ -184,6 +187,44 @@ export default class PurchaseOrderService {
       {
         isolationLevel: 'read committed',
       },
+    );
+  }
+
+  public async cancelOpenedPurchaseOrder(
+    poNumber: string,
+    userId: string,
+    aiAgent: boolean,
+  ): Promise<void> {
+    await this.db.transaction(
+      async (tx) => {
+        const purchaseOrderData: PurchaseOrderDataSchema | null =
+          await this.purchaseOrderRepository.findByPoNumber(poNumber, tx);
+
+        if (!purchaseOrderData) {
+          throw new NotFoundException('Purchase order does not exist');
+        }
+
+        if (purchaseOrderData.status !== PurchaseOrderStatusEnum.OPEN) {
+          throw new ConflictException(
+            'Only open purchase orders can be cancelled',
+          );
+        }
+
+        await this.purchaseOrderRepository.updatePurchaseOrderStatus(
+          poNumber,
+          PurchaseOrderStatusEnum.CANCELLED,
+          tx,
+        );
+
+        await this.activityLogsService.createLog({
+          userId,
+          aiAgent: aiAgent,
+          operation: ActivityLogsOperationEnum.DELETE,
+          description: `User cancelled purchase order with PO number "${poNumber}"`,
+          tx,
+        });
+      },
+      { isolationLevel: 'read committed' },
     );
   }
 

@@ -1,4 +1,44 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Post, Body, Patch } from '@nestjs/common';
+import { UserRolesEnum } from '../../../../enums/userRoles';
+import {
+  Auth,
+  CurrentUser,
+} from '../../../../common/decorators/auth.decorators';
+import { StandardResponse } from '../../../../common/decorators/standard-response.decorators';
+import type { AuthenticatedUser } from '../../../../common/decorators/auth.decorators';
+import { WarehouseLocationsService } from '../../application/warehouse-locations.service';
+import { RequestWarehouseLocationsAdditionDto } from './dto/request-warehouse-locations-addition-approval';
+import { RequestWarehouseLocationUpdateDto } from './dto/request-warehouse-locations-update-approval';
 
 @Controller('warehouse-locations')
-export class WarehouseLocationsController {}
+export class WarehouseLocationsController {
+  constructor(
+    private readonly warehouseLocationService: WarehouseLocationsService,
+  ) {}
+
+  @Auth(UserRolesEnum.INVENTORY)
+  @StandardResponse()
+  @Post()
+  async requestWarehouseLocationsAddition(
+    @Body() body: RequestWarehouseLocationsAdditionDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.warehouseLocationService.requestWarehouseLocationsAddition(
+      body,
+      user.id,
+    );
+  }
+
+  @Auth(UserRolesEnum.INVENTORY)
+  @StandardResponse()
+  @Patch()
+  async requestWarehouseLocationsUpdate(
+    @Body() body: RequestWarehouseLocationUpdateDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.warehouseLocationService.requestWarehouseLocationsUpdate(
+      body,
+      user.id,
+    );
+  }
+}

@@ -30,7 +30,7 @@ export default class PurchaseOrderItemsService {
       po_id: purchaseOrderId,
       product_id: item.product_id,
       uom_id: item.uom_id,
-      expected_quantity: item.expected_quantity,
+      expected_quantity: Number(item.expected_quantity),
     }));
 
     return this.repository.batchInsert(insertData, tx);

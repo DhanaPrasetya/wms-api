@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Param, Patch } from '@nestjs/common';
+import { Controller, Post, Body, Param, Patch, Delete } from '@nestjs/common';
 import PurchaseOrderService from '../../application/purchase-order.service';
 import { Auth } from '../../../../common/decorators/auth.decorators';
 import { UserRolesEnum } from '../../../../enums/userRoles';
@@ -15,7 +15,7 @@ export class PurchaseOrderController {
   @Auth(UserRolesEnum.PURCHASING)
   @StandardResponse()
   @Post()
-  async requestProductAddition(
+  async createPurchaseOrder(
     @Body() body: RequestPurchaseOrderDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
@@ -38,6 +38,20 @@ export class PurchaseOrderController {
       user.id,
       po_number,
       body,
+    );
+  }
+
+  @Auth(UserRolesEnum.PURCHASING)
+  @StandardResponse()
+  @Delete(':po_number')
+  async cancelOpenedPurchaseOrder(
+    @Param('po_number') po_number: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.purchaseOrderService.cancelOpenedPurchaseOrder(
+      po_number,
+      user.id,
+      user.ai_agent,
     );
   }
 }

@@ -18,6 +18,17 @@ import {
 import { DATABASE } from '../../../database/database.module';
 import { ActivityLogsService } from '../../activity_logs/application/activity-logs.service';
 import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
+import { UserRolesEnum } from '../../../enums/userRoles';
+import { ApprovalTypeEnum } from '../../../enums/approvals';
+
+export type CreateApprovalRequestParams = {
+  requestedByUserId: string;
+  reviewerRole: UserRolesEnum;
+  approvalType: ApprovalTypeEnum;
+  title: string;
+  data: object;
+  tx?: DatabaseTransaction;
+};
 
 @Injectable()
 export default class ApprovalService {
@@ -33,37 +44,25 @@ export default class ApprovalService {
     return await this.approvalRepository.index(params);
   }
 
-  public async createApprovalRequest({
-    requestedByUserId,
-    reviewerRole,
-    approvalType,
-    title,
-    data,
-    tx,
-  }: {
-    requestedByUserId: string;
-    approvalType: string;
-    title: string;
-    reviewerRole: string;
-    data: object;
-    tx?: DatabaseTransaction;
-  }): Promise<void> {
+  public async createApprovalRequest(
+    params: CreateApprovalRequestParams,
+  ): Promise<void> {
     await this.approvalRepository.createApprovalRequest({
-      requestedByUserId,
-      reviewerRole,
-      approvalType,
-      title,
-      data,
+      requestedByUserId: params.requestedByUserId,
+      reviewerRole: params.reviewerRole,
+      approvalType: params.approvalType,
+      title: params.title,
+      data: params.data,
       status: ApprovalStatusEnum.PENDING, // Set the initial status to PENDING when creating a new approval request
-      tx,
+      tx: params.tx,
     });
 
     await this.activityLogsService.createLog({
-      userId: requestedByUserId,
+      userId: params.requestedByUserId,
       operation: ActivityLogsOperationEnum.CREATE,
       aiAgent: false,
-      description: `User created an approval request with approval type ${approvalType} and title '${title}'`,
-      tx,
+      description: `User created an approval request with approval type ${params.approvalType} and title '${params.title}'`,
+      tx: params.tx,
     });
   }
 

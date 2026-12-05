@@ -1,5 +1,12 @@
 import { relations, sql } from 'drizzle-orm';
-import { pgTable, uuid, varchar, timestamp, index } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  varchar,
+  timestamp,
+  index,
+  boolean,
+} from 'drizzle-orm/pg-core';
 import { inventoryStock } from './inventory_stocks';
 import { stockMovements } from './stock_movements';
 
@@ -9,6 +16,9 @@ export const warehouseLocations = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     location_code: varchar('location_code', { length: 50 }).notNull().unique(),
     zone: varchar('zone', { length: 50 }).notNull(),
+    is_po_dock_location: boolean('is_po_dock_location')
+      .notNull()
+      .default(false),
     created_at: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
