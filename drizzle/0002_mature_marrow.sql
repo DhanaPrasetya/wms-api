@@ -1,0 +1,1 @@
+ALTER TABLE "uom_metrics" ADD COLUMN "selling_price" integer;

@@ -26,6 +26,11 @@ import UomService from '../../uom_metrics/application/uom.service';
 import PurchaseOrderItemsService from '../../purchase_order_items/application/purchase-order-items.service';
 import { ActivityLogsService } from '../../activity_logs/application/activity-logs.service';
 import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
+import { InventoryBatchesService } from '../../inventory_batches/application/inventory-batches.service';
+import { InventoryBatchData } from '../../inventory_batches/domain/port/inventory-batches.repository.port';
+import { InventoryStocksService } from '../../inventory_stocks/application/inventory-stocks.service';
+import { WarehouseLocationsService } from '../../warehouse_locations/application/warehouse-locations.service';
+import { WarehouseLocationData } from '../../warehouse_locations/domain/port/warehouse-locations.repository.port';
 
 export type RequestPurchaseOrderData = {
   title: string;
@@ -43,6 +48,7 @@ export type ValidatePurchaseOrderItemsData = {
     product_id: string;
     uom_id: string;
     received_quantity: number;
+    exp_date: Date;
   }[];
 };
 
@@ -58,6 +64,9 @@ export default class PurchaseOrderService {
     private readonly uomService: UomService,
     private readonly purchaseOrderItemsService: PurchaseOrderItemsService,
     private readonly activityLogsService: ActivityLogsService,
+    private readonly inventoryBatchesService: InventoryBatchesService,
+    private readonly inventoryStocksService: InventoryStocksService,
+    private readonly warehouseLocationsService: WarehouseLocationsService,
   ) {}
 
   public async createPurchaseOrder(
@@ -142,7 +151,7 @@ export default class PurchaseOrderService {
     );
   }
 
-  public async updatePurchaseOrderData(
+  public async validatePurchaseOrderProducts(
     userId: string,
     po_number: string,
     validatePurchaseOrderItemsData: ValidatePurchaseOrderItemsData,
@@ -174,6 +183,64 @@ export default class PurchaseOrderService {
         await this.purchaseOrderItemsService.batchUpdatePurchaseOrderItems(
           purchaseOrderData.id,
           validatePurchaseOrderItemsData.products,
+          tx,
+        );
+
+        const receivedProducts: ValidatePurchaseOrderItemsData['products'] =
+          validatePurchaseOrderItemsData.products;
+        const productIds: string[] = receivedProducts.map(
+          (product) => product.product_id,
+        );
+
+        if (new Set(productIds).size !== productIds.length) {
+          throw new BadRequestException(
+            'Only one inventory batch per product can be received for a purchase order',
+          );
+        }
+
+        const inventoryBatches: InventoryBatchData[] =
+          await this.inventoryBatchesService.batchInsert(
+            receivedProducts.map((product) => ({
+              po_id: purchaseOrderData.id,
+              product_id: product.product_id,
+              exp_date: product.exp_date,
+            })),
+            tx,
+          );
+
+        if (inventoryBatches.length !== receivedProducts.length) {
+          throw new Error(
+            'Inserted inventory batch count does not match received products',
+          );
+        }
+
+        const defaultDockLocationData: WarehouseLocationData = // refactor
+          await this.warehouseLocationsService.findByLocationCode(
+            'A-1 Dock',
+            tx,
+          );
+
+        await this.inventoryStocksService.batchInsert(
+          inventoryBatches.map((batch) => {
+            const receivedProduct:
+              ValidatePurchaseOrderItemsData['products'][0] | undefined =
+              receivedProducts.find(
+                (product) => product.product_id === batch.product_id,
+              );
+
+            if (!receivedProduct) {
+              throw new Error(
+                `No received product found for inventory batch ${batch.id}`,
+              );
+            }
+
+            return {
+              location_id: defaultDockLocationData.id,
+              batch_id: batch.id,
+              quantity_on_hand: receivedProduct.received_quantity,
+              reserved_quantity: 0,
+            };
+          }),
           tx,
         );
 

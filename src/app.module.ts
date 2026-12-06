@@ -14,6 +14,10 @@ import { UomModule } from './modules/uom_metrics/infrastructure/uom.module';
 import { PurchaseOrderModule } from './modules/purchase_orders/infrastructure/purchase-order.module';
 import { ActivityLogsModule } from './modules/activity_logs/infrastructure/activity-logs.module'; // global module
 import { WarehouseLocationsModule } from './modules/warehouse_locations/infrastructure/warehouse-locations.module';
+import { InventoryBatchesModule } from './modules/inventory_batches/infrastructure/inventory-batches.module';
+import { InventoryStocksModule } from './modules/inventory_stocks/infrastructure/inventory-stocks.module';
+import { OrderModule } from './modules/orders/infrastructure/order.module';
+import { OrderedItemsModule } from './modules/ordered_items/infrastructure/ordered-items.module';
 
 @Module({
   providers: [
@@ -32,6 +36,10 @@ import { WarehouseLocationsModule } from './modules/warehouse_locations/infrastr
     PurchaseOrderModule,
     ActivityLogsModule,
     WarehouseLocationsModule,
+    InventoryBatchesModule,
+    InventoryStocksModule,
+    OrderModule,
+    OrderedItemsModule,
   ],
 })
 export class AppModule implements NestModule {

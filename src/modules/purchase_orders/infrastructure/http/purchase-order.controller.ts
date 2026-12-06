@@ -34,7 +34,7 @@ export class PurchaseOrderController {
     @Param('po_number') po_number: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.purchaseOrderService.updatePurchaseOrderData(
+    await this.purchaseOrderService.validatePurchaseOrderProducts(
       user.id,
       po_number,
       body,

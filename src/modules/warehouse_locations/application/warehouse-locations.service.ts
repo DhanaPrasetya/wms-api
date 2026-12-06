@@ -3,6 +3,7 @@ import { WAREHOUSE_LOCATIONS_REPOSITORY_PORT } from '../domain/port/warehouse-lo
 import type {
   InsertWarehouseLocationData,
   UpdateWarehouseLocationData,
+  WarehouseLocationData,
   WarehouseLocationsRepositoryInterface,
 } from '../domain/port/warehouse-locations.repository.port';
 import ApprovalService from '../../approvals/application/approval.service';
@@ -157,6 +158,13 @@ export class WarehouseLocationsService {
     tx?: DatabaseTransaction,
   ) {
     await this.repository.batchUpdateWarehouseLocations(param, tx);
+  }
+
+  public async findByLocationCode(
+    location_code: string,
+    tx?: DatabaseTransaction,
+  ): Promise<WarehouseLocationData> {
+    return await this.repository.findByLocationCode(location_code, tx);
   }
 
   index() {

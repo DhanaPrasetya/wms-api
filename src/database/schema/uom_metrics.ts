@@ -26,6 +26,7 @@ export const uomMetrics = pgTable(
     uom_name: varchar('uom_name', { length: 50 }).notNull(),
     multiplier: integer('multiplier').notNull().default(1),
     metric_name: varchar('metric_name', { length: 50 }).notNull(),
+    selling_price: integer('selling_price'),
     is_base_uom: boolean('is_base_uom').default(false).notNull(),
     created_at: timestamp('created_at', { withTimezone: true })
       .defaultNow()

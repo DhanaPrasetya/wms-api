@@ -12,6 +12,11 @@ export type UomInsertData = {
   is_base_uom: boolean;
 };
 
+export type UomPriceSellingPriceUpdateDataPayload = {
+  id: string;
+  selling_price: number;
+}[];
+
 export interface UomRepositoryInterface {
   batchInsert(uoms: UomInsertData[], trx?: DatabaseTransaction): Promise<void>;
   isDuplicateUomBarcodeExist(
@@ -19,4 +24,8 @@ export interface UomRepositoryInterface {
     trx?: DatabaseTransaction,
   ): Promise<boolean>;
   isUomExist(uomIds: string[], tx?: DatabaseTransaction): Promise<boolean>;
+  batchUpdateSellingPrice(
+    uoms: UomPriceSellingPriceUpdateDataPayload,
+    trx?: DatabaseTransaction,
+  ): Promise<void>;
 }

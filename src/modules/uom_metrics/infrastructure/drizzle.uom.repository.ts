@@ -1,13 +1,19 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { and, inArray, isNull } from 'drizzle-orm';
+import {
+  Injectable,
+  Inject,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { and, inArray, isNull, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DATABASE } from '../../../database/database.module';
 import * as schema from '../../../database/schema/index';
 import { ConflictException } from '@nestjs/common';
 import { isDatabaseError } from '../../../common/helper/db-error.utils';
+import { SQL } from 'drizzle-orm/sql';
 
 import {
   UomInsertData,
+  UomPriceSellingPriceUpdateDataPayload,
   UomRepositoryInterface,
 } from '../domain/port/uom.repository.port';
 import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
@@ -34,6 +40,12 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
         if (errorCode === '23505') {
           throw new ConflictException(
             'One or more UOM barcodes already exist in the system.',
+          );
+        }
+
+        if (errorCode === '23503 ') {
+          throw new UnprocessableEntityException(
+            'One or more product id do not exist in the system.',
           );
         }
       }
@@ -81,5 +93,43 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
       );
 
     return existingUoms.length === uniqueUomIds.length;
+  }
+
+  public async batchUpdateSellingPrice(
+    uoms: UomPriceSellingPriceUpdateDataPayload,
+    tx?: DatabaseTransaction,
+  ): Promise<void> {
+    if (uoms.length === 0) {
+      return;
+    }
+
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+
+    const sellingPriceCase: SQL = sql`CASE ${schema.uomMetrics.id}
+      ${sql.join(
+        uoms.map((item) => sql`WHEN ${item.id} THEN ${item.selling_price}`),
+        sql` `,
+      )}
+      ELSE ${schema.uomMetrics.selling_price}
+    END`;
+
+    const updated: { id: string }[] = await executor
+      .update(schema.uomMetrics)
+      .set({
+        selling_price: sellingPriceCase,
+      })
+      .where(
+        inArray(
+          schema.uomMetrics.id,
+          uoms.map((item) => item.id),
+        ),
+      )
+      .returning({ id: schema.uomMetrics.id });
+
+    if (updated.length !== uoms.length) {
+      throw new UnprocessableEntityException(
+        'One or more UOM id do not exist in the system.',
+      );
+    }
   }
 }

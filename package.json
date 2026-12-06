@@ -21,7 +21,8 @@
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "seed": "tsx src/database/seeder/setup.seeder.ts",
     "generate:schema": "npx drizzle-kit generate --config=src/database/config/drizzle.config.ts",
-    "migrate:schema": "npx drizzle-kit migrate --config=src/database/config/drizzle.config.ts"
+    "migrate:schema": "npx drizzle-kit migrate --config=src/database/config/drizzle.config.ts",
+    "generate:then:migrate": "npx drizzle-kit generate --config=src/database/config/drizzle.config.ts && npx drizzle-kit migrate --config=src/database/config/drizzle.config.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

@@ -1,5 +1,5 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
-import { inArray, SQL, sql } from 'drizzle-orm';
+import { inArray, SQL, sql, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DATABASE } from '../../../database/database.module';
 import * as schema from '../../../database/schema';
@@ -112,5 +112,26 @@ export class DrizzleWarehouseLocationsRepository implements WarehouseLocationsRe
       .where(inArray(schema.warehouseLocations.location_code, location_codes));
 
     return existingLocations.length > 0;
+  }
+
+  public async findByLocationCode(
+    location_code: string,
+    tx?: DatabaseTransaction,
+  ): Promise<WarehouseLocationData> {
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+
+    const [warehouseLocation]: WarehouseLocationData[] = await executor
+      .select()
+      .from(schema.warehouseLocations)
+      .where(eq(schema.warehouseLocations.location_code, location_code))
+      .limit(1);
+
+    if (!warehouseLocation) {
+      throw new Error(
+        `Warehouse location with code '${location_code}' does not exist`,
+      );
+    }
+
+    return warehouseLocation;
   }
 }

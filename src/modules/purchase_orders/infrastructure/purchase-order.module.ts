@@ -7,6 +7,9 @@ import { ApprovalModule } from '../../approvals/infrastructure/approval.module';
 import { PurchaseOrderItemsModule } from '../../purchase_order_items/infrastructure/purchase-order-items.module';
 import { ProductModule } from '../../products/infrastructure/product.module';
 import { UomModule } from '../../uom_metrics/infrastructure/uom.module';
+import { InventoryStocksModule } from '../../inventory_stocks/infrastructure/inventory-stocks.module';
+import { InventoryBatchesModule } from '../../inventory_batches/infrastructure/inventory-batches.module';
+import { WarehouseLocationsModule } from '../../warehouse_locations/infrastructure/warehouse-locations.module';
 
 @Module({
   controllers: [PurchaseOrderController],
@@ -17,7 +20,15 @@ import { UomModule } from '../../uom_metrics/infrastructure/uom.module';
       useClass: DrizzlePurchaseOrderRepository,
     },
   ],
-  imports: [ApprovalModule, PurchaseOrderItemsModule, ProductModule, UomModule],
+  imports: [
+    ApprovalModule,
+    PurchaseOrderItemsModule,
+    ProductModule,
+    UomModule,
+    InventoryBatchesModule,
+    InventoryStocksModule,
+    WarehouseLocationsModule,
+  ],
   exports: [PurchaseOrderService],
 })
 export class PurchaseOrderModule {}

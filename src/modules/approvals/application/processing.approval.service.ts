@@ -3,6 +3,7 @@ import {
   Inject,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { APPROVAL_REPOSITORY_PORT } from '../domain/port/approval.repository.port';
 import type { ApprovalRepositoryInterface } from '../domain/port/approval.repository.port';
@@ -29,6 +30,7 @@ import {
   InsertWarehouseLocationData,
   UpdateWarehouseLocationData,
 } from '../../warehouse_locations/domain/port/warehouse-locations.repository.port';
+import { UomPriceSellingPriceUpdateDataPayload } from '../../uom_metrics/domain/port/uom.repository.port';
 
 export type ChangeApprovalStatusParams = {
   id: string;
@@ -136,7 +138,7 @@ export default class ProcessingApprovalService {
         }
 
         if (approvalData.status !== ApprovalStatusEnum.PENDING) {
-          throw new BadRequestException(
+          throw new ConflictException(
             `Approval request is not in a pending state !`,
           );
         }
@@ -167,8 +169,11 @@ export default class ProcessingApprovalService {
                 tx,
               );
               break;
-            case ApprovalTypeEnum.PRODUCT_DELETE:
-            case ApprovalTypeEnum.SELLING_PRODUCT:
+            case ApprovalTypeEnum.UOM_PRICE_UPDATE:
+              await this.uomService.updateSellingPrice(
+                approvalData.payload as UomPriceSellingPriceUpdateDataPayload,
+                tx,
+              );
               break;
             default:
               throw new BadRequestException(

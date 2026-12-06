@@ -1,11 +1,28 @@
-import type { inventoryBatches } from '../../../../database/schema/inventory_batches';
+import { DatabaseTransaction } from '../../../../database/config/drizzleConnection';
 
 export const INVENTORY_BATCHES_REPOSITORY_PORT: unique symbol = Symbol(
   'INVENTORY_BATCHES_REPOSITORY_PORT',
 );
 
-export type InventoryBatchData = typeof inventoryBatches.$inferSelect;
+export type InventoryBatchData = {
+  id: string;
+  product_id: string;
+  po_id: string;
+  exp_date: Date | null;
+  created_at: Date;
+  updated_at: Date | null;
+};
+
+export type BatchInsertParams = {
+  product_id: string;
+  po_id: string;
+  exp_date: Date;
+}[];
 
 export interface InventoryBatchesRepositoryInterface {
   index(): Promise<InventoryBatchData[]>;
+  batchInsert(
+    params: BatchInsertParams,
+    tx?: DatabaseTransaction,
+  ): Promise<InventoryBatchData[]>;
 }

@@ -1,10 +1,12 @@
 import { Type } from 'class-transformer';
 import {
+  IsDate,
   IsEnum,
   IsNotEmpty,
   IsNumber,
   IsPositive,
   IsUUID,
+  MinDate,
   ValidateNested,
 } from 'class-validator';
 import { PurchaseOrderStatusEnum } from '../../../../../enums/purchaseOrder';
@@ -22,6 +24,13 @@ export class OrderedProductsDetails {
   @IsNumber({}, { message: 'Received quantity must be a number' })
   @IsPositive() // Ensures the number is > 0 (rejects 0 and negative numbers)
   received_quantity!: number;
+
+  @Type(() => Date)
+  @IsDate({ always: true, message: 'Expiration date must be a valid date' })
+  @MinDate(() => new Date(), {
+    message: 'Date must be in the future',
+  })
+  exp_date!: Date;
 }
 
 export class ValidatePurchaseOrderItemsDto {

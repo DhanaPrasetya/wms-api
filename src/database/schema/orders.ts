@@ -7,7 +7,7 @@ export const orders = pgTable(
   'orders',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    status: varchar('status', { length: 30 }).notNull().default('PENDING'),
+    status: varchar('status', { length: 30 }).notNull(),
     created_at: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
