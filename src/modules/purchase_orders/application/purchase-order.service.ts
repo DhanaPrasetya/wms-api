@@ -31,6 +31,7 @@ import { InventoryBatchData } from '../../inventory_batches/domain/port/inventor
 import { InventoryStocksService } from '../../inventory_stocks/application/inventory-stocks.service';
 import { WarehouseLocationsService } from '../../warehouse_locations/application/warehouse-locations.service';
 import { WarehouseLocationData } from '../../warehouse_locations/domain/port/warehouse-locations.repository.port';
+import { UomData } from '../../uom_metrics/domain/port/uom.repository.port';
 
 export type RequestPurchaseOrderData = {
   title: string;
@@ -220,6 +221,25 @@ export default class PurchaseOrderService {
             tx,
           );
 
+        const uomIds: string[] = receivedProducts.map(
+          (product) => product.uom_id,
+        );
+
+        const uomsData: UomData[] = await this.uomService.batchFetchUomData(
+          uomIds,
+          tx,
+        );
+
+        if (uomsData.length !== uomIds.length) {
+          throw new BadRequestException(
+            'One or more UOMs do not exist or are inactive',
+          );
+        }
+
+        const uomsById: Map<string, UomData> = new Map(
+          uomsData.map((uom) => [uom.id, uom]),
+        );
+
         await this.inventoryStocksService.batchInsert(
           inventoryBatches.map((batch) => {
             const receivedProduct:
@@ -234,10 +254,21 @@ export default class PurchaseOrderService {
               );
             }
 
+            const uomData: UomData | undefined = uomsById.get(
+              receivedProduct.uom_id,
+            );
+
+            if (!uomData) {
+              throw new BadRequestException(
+                `UOM ${receivedProduct.uom_id} does not exist or is inactive`,
+              );
+            }
+
             return {
               location_id: defaultDockLocationData.id,
               batch_id: batch.id,
-              quantity_on_hand: receivedProduct.received_quantity,
+              quantity_on_hand:
+                receivedProduct.received_quantity * uomData.multiplier,
               reserved_quantity: 0,
             };
           }),

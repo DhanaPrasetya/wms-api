@@ -10,6 +10,8 @@ import type {
   UomRepositoryInterface,
   UomInsertData,
   UomPriceSellingPriceUpdateDataPayload,
+  UomDataWithProductAndStocks,
+  UomData,
 } from '../domain/port/uom.repository.port';
 import type {
   database,
@@ -21,18 +23,9 @@ import { ApprovalTypeEnum } from '../../../enums/approvals';
 import { DATABASE } from '../../../database/database.module';
 import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
 
-export type UomData = {
-  barcode: string;
-  barcode_type: string;
-  uom_name: string;
-  multiplier: number;
-  metric_name: string;
-  is_base_uom: boolean;
-};
-
 export interface RequestUomSellingPriceUpdateApproval {
   title: string;
-  payload: {
+  uoms: {
     id: string;
     selling_price: number;
   }[];
@@ -50,31 +43,14 @@ export default class UomService {
   ) {}
 
   public async insertMultipleUoms(
-    products: { productId: string; uoms: UomData[] }[],
+    uoms: UomInsertData[],
     tx?: DatabaseTransaction,
   ): Promise<void> {
-    if (products.length === 0) {
+    if (uoms.length === 0) {
       return;
     }
 
-    const uomInsertData: UomInsertData[] = products.flatMap(
-      ({ productId, uoms }) =>
-        uoms.map((uom) => ({
-          product_id: productId,
-          barcode: uom.barcode,
-          barcode_type: uom.barcode_type,
-          uom_name: uom.uom_name,
-          multiplier: uom.multiplier,
-          metric_name: uom.metric_name,
-          is_base_uom: uom.is_base_uom,
-        })),
-    );
-
-    if (uomInsertData.length === 0) {
-      return;
-    }
-
-    return await this.uomRepository.batchInsert(uomInsertData, tx);
+    return await this.uomRepository.batchInsert(uoms, tx);
   }
 
   public async isDuplicateUomBarcodeExist(
@@ -97,7 +73,7 @@ export default class UomService {
   ): Promise<void> {
     const uomIds: string[] = [];
 
-    for (const uom of request.payload) {
+    for (const uom of request.uoms) {
       if (uomIds.includes(uom.id)) {
         throw new BadRequestException(
           `Duplicate uom id '${uom.id}' in the request is not allowed`,
@@ -121,7 +97,7 @@ export default class UomService {
           reviewerRole: UserRolesEnum.MANAGER,
           approvalType: ApprovalTypeEnum.UOM_PRICE_UPDATE,
           title: request.title,
-          data: request.payload,
+          data: request.uoms,
           tx: tx,
         });
 
@@ -142,5 +118,25 @@ export default class UomService {
     tx?: DatabaseTransaction,
   ): Promise<void> {
     await this.uomRepository.batchUpdateSellingPrice(uoms, tx);
+  }
+
+  public async batchFetchDataRequiredForSellingProducts(
+    uomIds: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<UomDataWithProductAndStocks[]> {
+    const uoms: UomDataWithProductAndStocks[] =
+      await this.uomRepository.batchFetchProductsStockWithClosestFutureExpDate(
+        uomIds,
+        tx,
+      );
+
+    return uoms;
+  }
+
+  public async batchFetchUomData(
+    uomIds: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<UomData[]> {
+    return await this.uomRepository.batchFetchUomData(uomIds, tx);
   }
 }

@@ -20,10 +20,20 @@ export interface InventoryStockInsertParams {
   reserved_quantity: number;
 }
 
+export interface InventoryStockUpdateParams {
+  id: string;
+  quantity_on_hand: number;
+  reserved_quantity: number;
+}
+
 export interface InventoryStocksRepositoryInterface {
   index(): Promise<InventoryStockData[]>;
   batchInsert(
     data: InventoryStockInsertParams[],
+    tx?: DatabaseTransaction,
+  ): Promise<void>;
+  batchUpdateInventoryStockQuantity(
+    data: InventoryStockUpdateParams[],
     tx?: DatabaseTransaction,
   ): Promise<void>;
 }

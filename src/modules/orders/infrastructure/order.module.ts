@@ -3,6 +3,8 @@ import { ORDER_REPOSITORY_PORT } from '../domain/port/order.repository.port';
 import { OrderService } from '../application/order.service';
 import { DrizzleOrderRepository } from './drizzle.order.repository';
 import { OrderController } from './http/order.controller';
+import { ApprovalModule } from '../../approvals/infrastructure/approval.module';
+import { UomModule } from '../../uom_metrics/infrastructure/uom.module';
 
 @Module({
   controllers: [OrderController],
@@ -10,6 +12,7 @@ import { OrderController } from './http/order.controller';
     OrderService,
     { provide: ORDER_REPOSITORY_PORT, useClass: DrizzleOrderRepository },
   ],
+  imports: [ApprovalModule, UomModule],
   exports: [OrderService],
 })
 export class OrderModule {}

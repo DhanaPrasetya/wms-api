@@ -3,20 +3,41 @@ import {
   Inject,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, inArray, isNull, sql } from 'drizzle-orm';
+import { and, inArray, isNull, sql, eq, asc, gt } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DATABASE } from '../../../database/database.module';
 import * as schema from '../../../database/schema/index';
 import { ConflictException } from '@nestjs/common';
 import { isDatabaseError } from '../../../common/helper/db-error.utils';
 import { SQL } from 'drizzle-orm/sql';
-
-import {
+import type {
+  UomData,
+  UomDataWithProductAndStocks,
   UomInsertData,
   UomPriceSellingPriceUpdateDataPayload,
   UomRepositoryInterface,
 } from '../domain/port/uom.repository.port';
 import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
+
+type UomWithProductAndBatchStockRow = Pick<
+  UomDataWithProductAndStocks,
+  | 'id'
+  | 'barcode'
+  | 'barcode_type'
+  | 'uom_name'
+  | 'multiplier'
+  | 'selling_price'
+  | 'metric_name'
+  | 'is_base_uom'
+> & {
+  productId: string;
+  productName: string;
+  batchId: string | null;
+  batchExpDate: Date | null;
+  stockId: string | null;
+  stockQuantityOnHand: number | null;
+  stockReservedQuantity: number | null;
+};
 
 @Injectable()
 export default class DrizzleUomRepository implements UomRepositoryInterface {
@@ -131,5 +152,148 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
         'One or more UOM id do not exist in the system.',
       );
     }
+  }
+
+  public async batchFetchUomData(
+    uomIds: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<UomData[]> {
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+
+    return await executor
+      .select({
+        id: schema.uomMetrics.id,
+        barcode: schema.uomMetrics.barcode,
+        barcode_type: schema.uomMetrics.barcode_type,
+        uom_name: schema.uomMetrics.uom_name,
+        multiplier: schema.uomMetrics.multiplier,
+        selling_price: schema.uomMetrics.selling_price,
+        metric_name: schema.uomMetrics.metric_name,
+        is_base_uom: schema.uomMetrics.is_base_uom,
+      })
+      .from(schema.uomMetrics)
+      .where(
+        and(
+          inArray(schema.uomMetrics.id, uomIds),
+          isNull(schema.uomMetrics.deleted_at),
+        ),
+      );
+  }
+
+  public async batchFetchProductsStockWithClosestFutureExpDate(
+    uomIds: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<UomDataWithProductAndStocks[]> {
+    if (uomIds.length === 0) {
+      return [];
+    }
+
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+    const now: Date = new Date();
+
+    // 1. Subquery: pick 1 future batch per product_id with the closest exp_date
+    // eslint-disable-next-line
+    const closestBatches: any = executor
+      .selectDistinctOn([schema.inventoryBatches.product_id], {
+        id: schema.inventoryBatches.id,
+        product_id: schema.inventoryBatches.product_id,
+        exp_date: schema.inventoryBatches.exp_date,
+      })
+      .from(schema.inventoryBatches)
+      .where(gt(schema.inventoryBatches.exp_date, now))
+      .orderBy(
+        asc(schema.inventoryBatches.product_id),
+        asc(schema.inventoryBatches.exp_date),
+        asc(schema.inventoryBatches.id),
+      )
+      .as('closest_batches');
+
+    // 2. Join UOM -> Product -> Closest Future Batch -> Inventory Stock
+    const rows: UomWithProductAndBatchStockRow[] = await executor
+      .select({
+        id: schema.uomMetrics.id,
+        barcode: schema.uomMetrics.barcode,
+        barcode_type: schema.uomMetrics.barcode_type,
+        uom_name: schema.uomMetrics.uom_name,
+        multiplier: schema.uomMetrics.multiplier,
+        selling_price: schema.uomMetrics.selling_price,
+        metric_name: schema.uomMetrics.metric_name,
+        is_base_uom: schema.uomMetrics.is_base_uom,
+        productId: schema.products.id,
+        productName: schema.products.name,
+        batchId: closestBatches.id,
+        batchExpDate: closestBatches.exp_date,
+        stockId: schema.inventoryStock.id,
+        stockQuantityOnHand: schema.inventoryStock.quantity_on_hand,
+        stockReservedQuantity: schema.inventoryStock.reserved_quantity,
+      })
+      .from(schema.uomMetrics)
+      .innerJoin(
+        schema.products,
+        eq(schema.uomMetrics.product_id, schema.products.id),
+      )
+      .leftJoin(
+        closestBatches,
+        eq(closestBatches.product_id, schema.products.id),
+      )
+      .leftJoin(
+        schema.inventoryStock,
+        eq(schema.inventoryStock.batch_id, closestBatches.id),
+      )
+      .where(
+        and(
+          inArray(schema.uomMetrics.id, uomIds),
+          isNull(schema.uomMetrics.deleted_at),
+        ),
+      );
+
+    const uomsById: Map<string, UomDataWithProductAndStocks> = new Map<
+      string,
+      UomDataWithProductAndStocks
+    >();
+
+    for (const row of rows) {
+      let uom: UomDataWithProductAndStocks | undefined = uomsById.get(row.id);
+
+      if (!uom) {
+        uom = {
+          id: row.id,
+          barcode: row.barcode,
+          barcode_type: row.barcode_type,
+          uom_name: row.uom_name,
+          multiplier: row.multiplier,
+          selling_price: row.selling_price,
+          metric_name: row.metric_name,
+          is_base_uom: row.is_base_uom,
+          product: {
+            id: row.productId,
+            name: row.productName,
+            inventory_batches:
+              row.batchId !== null
+                ? {
+                    id: row.batchId,
+                    exp_date: row.batchExpDate,
+                    inventory_stocks: [],
+                  }
+                : null,
+          },
+        };
+        uomsById.set(row.id, uom);
+      }
+
+      if (
+        row.stockId !== null &&
+        row.stockQuantityOnHand !== null &&
+        row.stockReservedQuantity !== null
+      ) {
+        uom.product.inventory_batches?.inventory_stocks.push({
+          id: row.stockId,
+          quantity_on_hand: row.stockQuantityOnHand,
+          reserved_quantity: row.stockReservedQuantity,
+        });
+      }
+    }
+
+    return [...uomsById.values()];
   }
 }

@@ -2,6 +2,33 @@ import type { DatabaseTransaction } from '../../../../database/config/drizzleCon
 
 export const UOM_REPOSITORY_PORT: unique symbol = Symbol('UOM_REPOSITORY_PORT');
 
+export type UomData = {
+  id: string;
+  barcode: string;
+  barcode_type: string;
+  uom_name: string;
+  multiplier: number;
+  selling_price: number | null;
+  metric_name: string;
+  is_base_uom: boolean;
+};
+
+export interface UomDataWithProductAndStocks extends UomData {
+  product: {
+    id: string;
+    name: string;
+    inventory_batches: {
+      id: string;
+      exp_date: Date | null;
+      inventory_stocks: {
+        id: string;
+        quantity_on_hand: number;
+        reserved_quantity: number;
+      }[];
+    } | null;
+  };
+}
+
 export type UomInsertData = {
   product_id: string;
   barcode: string;
@@ -28,4 +55,12 @@ export interface UomRepositoryInterface {
     uoms: UomPriceSellingPriceUpdateDataPayload,
     trx?: DatabaseTransaction,
   ): Promise<void>;
+  batchFetchProductsStockWithClosestFutureExpDate(
+    uomIds: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<UomDataWithProductAndStocks[]>;
+  batchFetchUomData(
+    uomIds: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<UomData[]>;
 }

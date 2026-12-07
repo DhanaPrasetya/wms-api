@@ -22,6 +22,7 @@ import { UserRolesEnum } from '../../../enums/userRoles';
 import { ApprovalTypeEnum } from '../../../enums/approvals';
 
 export type CreateApprovalRequestParams = {
+  // refactor
   requestedByUserId: string;
   reviewerRole: UserRolesEnum;
   approvalType: ApprovalTypeEnum;

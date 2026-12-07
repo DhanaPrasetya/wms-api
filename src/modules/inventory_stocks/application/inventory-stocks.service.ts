@@ -3,6 +3,7 @@ import { INVENTORY_STOCKS_REPOSITORY_PORT } from '../domain/port/inventory-stock
 import type {
   InventoryStockInsertParams,
   InventoryStocksRepositoryInterface,
+  InventoryStockUpdateParams,
 } from '../domain/port/inventory-stocks.repository.port';
 import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 
@@ -19,5 +20,12 @@ export class InventoryStocksService {
 
   batchInsert(data: InventoryStockInsertParams[], tx?: DatabaseTransaction) {
     return this.repository.batchInsert(data, tx);
+  }
+
+  batchUpdateInventoryStockQuantity(
+    data: InventoryStockUpdateParams[],
+    tx?: DatabaseTransaction,
+  ) {
+    return this.repository.batchUpdateInventoryStockQuantity(data, tx);
   }
 }

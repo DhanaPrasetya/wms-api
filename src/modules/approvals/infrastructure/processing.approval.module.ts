@@ -8,6 +8,9 @@ import ProcessingApprovalController from './http/processing.approval.controller'
 import { PurchaseOrderModule } from '../../purchase_orders/infrastructure/purchase-order.module';
 import { PurchaseOrderItemsModule } from '../../purchase_order_items/infrastructure/purchase-order-items.module';
 import { WarehouseLocationsModule } from '../../warehouse_locations/infrastructure/warehouse-locations.module';
+import { OrderModule } from '../../orders/infrastructure/order.module';
+import { OrderedItemsModule } from '../../ordered_items/infrastructure/ordered-items.module';
+import { InventoryStocksModule } from '../../inventory_stocks/infrastructure/inventory-stocks.module';
 
 @Module({
   controllers: [ProcessingApprovalController],
@@ -24,6 +27,9 @@ import { WarehouseLocationsModule } from '../../warehouse_locations/infrastructu
     PurchaseOrderModule,
     PurchaseOrderItemsModule,
     WarehouseLocationsModule,
+    OrderModule,
+    OrderedItemsModule,
+    InventoryStocksModule,
   ],
   exports: [ProcessingApprovalService],
 })

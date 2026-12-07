@@ -36,5 +36,5 @@ export class RequestUomSellingPriceUpdateApprovalDto {
   })
   @ValidateNested({ each: true }) // Validates every object inside the array
   @Type(() => PayloadDto) // Instantiates each plain object as PayloadDto
-  payload!: PayloadDto[];
+  uoms!: PayloadDto[];
 }

@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { APPROVAL_REPOSITORY_PORT } from '../domain/port/approval.repository.port';
 import type { ApprovalRepositoryInterface } from '../domain/port/approval.repository.port';
@@ -30,7 +31,20 @@ import {
   InsertWarehouseLocationData,
   UpdateWarehouseLocationData,
 } from '../../warehouse_locations/domain/port/warehouse-locations.repository.port';
-import { UomPriceSellingPriceUpdateDataPayload } from '../../uom_metrics/domain/port/uom.repository.port';
+import {
+  UomDataWithProductAndStocks,
+  UomInsertData,
+  UomPriceSellingPriceUpdateDataPayload,
+} from '../../uom_metrics/domain/port/uom.repository.port';
+import {
+  CustomerOrderApprovalPayload,
+  OrderService,
+} from '../../orders/application/order.service';
+import { OrderData } from '../../orders/domain/port/order.repository.port';
+import { OrderedItemsService } from '../../ordered_items/application/ordered-items.service';
+import { InsertOrderedItemData } from '../../ordered_items/domain/port/ordered-items.repository.port';
+import { InventoryStocksService } from '../../inventory_stocks/application/inventory-stocks.service';
+import type { InventoryStockUpdateParams } from '../../inventory_stocks/domain/port/inventory-stocks.repository.port';
 
 export type ChangeApprovalStatusParams = {
   id: string;
@@ -53,6 +67,9 @@ export default class ProcessingApprovalService {
     private readonly purchaseOrderItemsService: PurchaseOrderItemsService,
     private readonly activityLogsService: ActivityLogsService,
     private readonly warehouseLocationsService: WarehouseLocationsService,
+    private readonly orderService: OrderService,
+    private readonly orderedItemsService: OrderedItemsService,
+    private readonly inventoryStocksService: InventoryStocksService,
   ) {}
 
   private async processApprovedProductAddition(
@@ -73,13 +90,20 @@ export default class ProcessingApprovalService {
       throw new Error('Inserted product count does not match approval payload');
     }
 
-    await this.uomService.insertMultipleUoms(
-      payload.products.map((product, index) => ({
-        productId: returnedProductData[index].id,
-        uoms: product.uom_metrics,
-      })),
-      tx,
+    const uomInsertData: UomInsertData[] = payload.products.flatMap(
+      (product, index) =>
+        product.uom_metrics.map((uom) => ({
+          product_id: returnedProductData[index].id,
+          barcode: uom.barcode,
+          barcode_type: uom.barcode_type,
+          uom_name: uom.uom_name,
+          multiplier: uom.multiplier,
+          metric_name: uom.metric_name,
+          is_base_uom: uom.is_base_uom,
+        })),
     );
+
+    await this.uomService.insertMultipleUoms(uomInsertData, tx);
   }
 
   private async processApprovedPurchaseOrderCreation(
@@ -110,6 +134,138 @@ export default class ProcessingApprovalService {
     await this.warehouseLocationsService.updateWarehouseLocations(payload, tx);
   }
 
+  private async processApprovedSellingProduct(
+    uoms: CustomerOrderApprovalPayload,
+    tx: DatabaseTransaction,
+  ): Promise<void> {
+    if (uoms.length === 0) {
+      throw new BadRequestException(
+        'An approved customer order must contain at least one UOM',
+      );
+    }
+
+    const uomIds: string[] = uoms.map((uom) => uom.id);
+    const uomsDataWithProduct: UomDataWithProductAndStocks[] =
+      await this.uomService.batchFetchDataRequiredForSellingProducts(
+        uomIds,
+        tx,
+      );
+
+    if (uomsDataWithProduct.length !== uomIds.length) {
+      throw new UnprocessableEntityException(
+        'One or more UOMs in the approved order no longer exist',
+      );
+    }
+
+    const uomsById: Map<string, UomDataWithProductAndStocks> = new Map(
+      uomsDataWithProduct.map((uomData) => [uomData.id, uomData]),
+    );
+    const stockUpdatesById: Map<string, InventoryStockUpdateParams> = new Map<
+      string,
+      InventoryStockUpdateParams
+    >();
+    const orderedItemsToInsert: Omit<InsertOrderedItemData, 'order_id'>[] = [];
+
+    for (const requestedUom of uoms) {
+      const uomData: UomDataWithProductAndStocks | undefined = uomsById.get(
+        requestedUom.id,
+      );
+
+      if (!uomData) {
+        throw new UnprocessableEntityException(
+          `UOM ${requestedUom.id} was not found`,
+        );
+      }
+
+      if (uomData.selling_price === null) {
+        throw new UnprocessableEntityException(
+          `UOM ${uomData.id} has no selling price configured`,
+        );
+      }
+
+      const inventoryBatch: {
+        id: string;
+        exp_date: Date | null;
+        inventory_stocks: {
+          id: string;
+          quantity_on_hand: number;
+          reserved_quantity: number;
+        }[];
+      } | null = uomData.product.inventory_batches;
+
+      if (!inventoryBatch) {
+        throw new UnprocessableEntityException(
+          `No inventory batches found for the requested product UOM ${uomData.id}`,
+        );
+      }
+
+      let remainingQuantity: number =
+        requestedUom.quantity * uomData.multiplier;
+
+      if (!Number.isInteger(remainingQuantity) || remainingQuantity <= 0) {
+        throw new BadRequestException(
+          `Requested quantity for UOM ${uomData.id} must convert to a positive whole number`,
+        );
+      }
+
+      for (const stock of inventoryBatch.inventory_stocks) {
+        const existingUpdate: InventoryStockUpdateParams | undefined =
+          stockUpdatesById.get(stock.id);
+        const currentQuantity: number =
+          existingUpdate?.quantity_on_hand ?? stock.quantity_on_hand;
+        const availableQuantity: number =
+          currentQuantity - stock.reserved_quantity;
+
+        if (availableQuantity <= 0) {
+          continue;
+        }
+
+        const quantityToDeduct: number = Math.min(
+          availableQuantity,
+          remainingQuantity,
+        );
+
+        stockUpdatesById.set(stock.id, {
+          id: stock.id,
+          quantity_on_hand: currentQuantity - quantityToDeduct,
+          reserved_quantity: quantityToDeduct,
+        });
+        remainingQuantity -= quantityToDeduct;
+
+        if (remainingQuantity === 0) {
+          break;
+        }
+      }
+
+      if (remainingQuantity > 0) {
+        throw new UnprocessableEntityException(
+          `Insufficient available inventory for product ${uomData.product.id}`,
+        );
+      }
+
+      orderedItemsToInsert.push({
+        product_id: uomData.product.id,
+        quantity: requestedUom.quantity,
+        price_per_quantity: uomData.selling_price,
+        total_price: uomData.selling_price * requestedUom.quantity,
+      });
+    }
+
+    const orderData: OrderData = await this.orderService.insertOrderData(tx);
+
+    await this.orderedItemsService.batchInsert(
+      orderedItemsToInsert.map((item) => ({
+        ...item,
+        order_id: orderData.id,
+      })),
+      tx,
+    );
+
+    await this.inventoryStocksService.batchUpdateInventoryStockQuantity(
+      [...stockUpdatesById.values()],
+      tx,
+    );
+  }
   public async changeApprovalStatus(
     params: ChangeApprovalStatusParams,
   ): Promise<void> {
@@ -172,6 +328,12 @@ export default class ProcessingApprovalService {
             case ApprovalTypeEnum.UOM_PRICE_UPDATE:
               await this.uomService.updateSellingPrice(
                 approvalData.payload as UomPriceSellingPriceUpdateDataPayload,
+                tx,
+              );
+              break;
+            case ApprovalTypeEnum.SELLING_PRODUCT:
+              await this.processApprovedSellingProduct(
+                approvalData.payload as CustomerOrderApprovalPayload,
                 tx,
               );
               break;
