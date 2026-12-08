@@ -150,7 +150,7 @@ export default class ProcessingApprovalService {
 
     const uomIds: string[] = payload.uoms.map((uom) => uom.id);
     const uomsDataWithProduct: UomDataWithProductAndStocks[] =
-      await this.uomService.batchFetchDataRequiredForSellingProducts(
+      await this.uomService.batchFetchDataRequiredForSellingProductsSortedByExpiredDate(
         uomIds,
         tx,
       );

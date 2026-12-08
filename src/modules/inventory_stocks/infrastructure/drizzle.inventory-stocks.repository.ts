@@ -34,7 +34,7 @@ export class DrizzleInventoryStocksRepository implements InventoryStocksReposito
     try {
       const executor: typeof this.db | DatabaseTransaction = tx ?? this.db; // Use the provided transaction if available, otherwise use the default database connection
 
-      await executor.insert(schema.inventoryStock).values(data);
+      await executor.insert(schema.inventoryStocks).values(data);
     } catch (error) {
       if (isDatabaseError(error)) {
         const errorCode: string | undefined = error.code || error.cause?.code;
@@ -59,43 +59,43 @@ export class DrizzleInventoryStocksRepository implements InventoryStocksReposito
 
     const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
 
-    const quantityOnHandCase: SQL = sql`CASE ${schema.inventoryStock.id}
+    const quantityOnHandCase: SQL = sql`CASE ${schema.inventoryStocks.id}
     ${sql.join(
       data.map((item: InventoryStockUpdateParams) =>
         item.quantity_on_hand !== undefined
           ? sql`WHEN ${item.id} THEN ${item.quantity_on_hand}`
-          : sql`WHEN ${item.id} THEN ${schema.inventoryStock.quantity_on_hand}`,
+          : sql`WHEN ${item.id} THEN ${schema.inventoryStocks.quantity_on_hand}`,
       ),
       sql` `,
     )}
-    ELSE ${schema.inventoryStock.quantity_on_hand}
+    ELSE ${schema.inventoryStocks.quantity_on_hand}
   END`;
 
-    const reservedQuantityCase: SQL = sql`CASE ${schema.inventoryStock.id}
+    const reservedQuantityCase: SQL = sql`CASE ${schema.inventoryStocks.id}
     ${sql.join(
       data.map((item: InventoryStockUpdateParams) =>
         item.reserved_quantity !== undefined
           ? sql`WHEN ${item.id} THEN ${item.reserved_quantity}`
-          : sql`WHEN ${item.id} THEN ${schema.inventoryStock.reserved_quantity}`,
+          : sql`WHEN ${item.id} THEN ${schema.inventoryStocks.reserved_quantity}`,
       ),
       sql` `,
     )}
-    ELSE ${schema.inventoryStock.reserved_quantity}
+    ELSE ${schema.inventoryStocks.reserved_quantity}
   END`;
 
     const updated: { id: string }[] = await executor
-      .update(schema.inventoryStock)
+      .update(schema.inventoryStocks)
       .set({
         quantity_on_hand: quantityOnHandCase,
         reserved_quantity: reservedQuantityCase,
       })
       .where(
         inArray(
-          schema.inventoryStock.id,
+          schema.inventoryStocks.id,
           data.map((item: InventoryStockUpdateParams) => item.id),
         ),
       )
-      .returning({ id: schema.inventoryStock.id });
+      .returning({ id: schema.inventoryStocks.id });
 
     const uniqueIdsCount: number = new Set(
       data.map((item: InventoryStockUpdateParams) => item.id),

@@ -12,6 +12,7 @@ import { OrderModule } from '../../orders/infrastructure/order.module';
 import { OrderedItemsModule } from '../../ordered_items/infrastructure/ordered-items.module';
 import { InventoryStocksModule } from '../../inventory_stocks/infrastructure/inventory-stocks.module';
 import { InvoiceModule } from '../../invoices/infrastructure/invoice.module';
+import { OrderItemAllocationModule } from '../../order_item_allocations/infrastructure/order-item-allocation.module';
 
 @Module({
   controllers: [ProcessingApprovalController],
@@ -32,6 +33,7 @@ import { InvoiceModule } from '../../invoices/infrastructure/invoice.module';
     OrderedItemsModule,
     InventoryStocksModule,
     InvoiceModule,
+    OrderItemAllocationModule,
   ],
   exports: [ProcessingApprovalService],
 })

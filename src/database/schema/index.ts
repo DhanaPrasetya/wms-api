@@ -13,3 +13,4 @@ export * from './stock_movements';
 export * from './uom_metrics';
 export * from './users';
 export * from './warehouse_locations';
+export * from './order_item_allocations';

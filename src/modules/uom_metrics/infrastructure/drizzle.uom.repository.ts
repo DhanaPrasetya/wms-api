@@ -19,25 +19,23 @@ import type {
 } from '../domain/port/uom.repository.port';
 import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 
-type UomWithProductAndBatchStockRow = Pick<
-  UomDataWithProductAndStocks,
-  | 'id'
-  | 'barcode'
-  | 'barcode_type'
-  | 'uom_name'
-  | 'multiplier'
-  | 'selling_price'
-  | 'metric_name'
-  | 'is_base_uom'
-> & {
+interface UomWithProductAndBatchStockRow {
+  id: string;
+  barcode: string;
+  barcode_type: string;
+  uom_name: string;
+  multiplier: number;
+  selling_price: number | null;
+  metric_name: string;
+  is_base_uom: boolean;
   productId: string;
   productName: string;
   batchId: string | null;
-  batchExpDate: Date | null;
+  batchExpDate: string | null;
   stockId: string | null;
   stockQuantityOnHand: number | null;
   stockReservedQuantity: number | null;
-};
+}
 
 @Injectable()
 export default class DrizzleUomRepository implements UomRepositoryInterface {
@@ -180,7 +178,8 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
       );
   }
 
-  public async batchFetchProductsStockWithClosestFutureExpDate(
+  public async batchFetchProductsStockSortedByExpDate(
+    // definetly need refactor
     uomIds: string[],
     tx?: DatabaseTransaction,
   ): Promise<UomDataWithProductAndStocks[]> {
@@ -190,29 +189,12 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
 
     const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
 
-    // 1. Subquery: pick 1 future batch per product_id with the closest exp_date
     // Format current local date (WIB / Asia/Jakarta) as 'YYYY-MM-DD'
     const today: string = new Date().toLocaleDateString('en-CA', {
       timeZone: 'Asia/Jakarta',
     });
 
-    // eslint-disable-next-line
-    const closestBatches: any = executor
-      .selectDistinctOn([schema.inventoryBatches.product_id], {
-        id: schema.inventoryBatches.id,
-        product_id: schema.inventoryBatches.product_id,
-        exp_date: schema.inventoryBatches.exp_date,
-      })
-      .from(schema.inventoryBatches)
-      .where(gt(schema.inventoryBatches.exp_date, today))
-      .orderBy(
-        asc(schema.inventoryBatches.product_id),
-        asc(schema.inventoryBatches.exp_date),
-        asc(schema.inventoryBatches.id),
-      )
-      .as('closest_batches');
-
-    // 2. Join UOM -> Product -> Closest Future Batch -> Inventory Stock
+    // Join UOM -> Product -> All Future Batches (sorted by closest exp_date) -> Inventory Stocks
     const rows: UomWithProductAndBatchStockRow[] = await executor
       .select({
         id: schema.uomMetrics.id,
@@ -225,11 +207,11 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
         is_base_uom: schema.uomMetrics.is_base_uom,
         productId: schema.products.id,
         productName: schema.products.name,
-        batchId: closestBatches.id,
-        batchExpDate: closestBatches.exp_date,
-        stockId: schema.inventoryStock.id,
-        stockQuantityOnHand: schema.inventoryStock.quantity_on_hand,
-        stockReservedQuantity: schema.inventoryStock.reserved_quantity,
+        batchId: schema.inventoryBatches.id,
+        batchExpDate: schema.inventoryBatches.exp_date,
+        stockId: schema.inventoryStocks.id,
+        stockQuantityOnHand: schema.inventoryStocks.quantity_on_hand,
+        stockReservedQuantity: schema.inventoryStocks.reserved_quantity,
       })
       .from(schema.uomMetrics)
       .innerJoin(
@@ -237,67 +219,124 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
         eq(schema.uomMetrics.product_id, schema.products.id),
       )
       .leftJoin(
-        closestBatches,
-        eq(closestBatches.product_id, schema.products.id),
+        schema.inventoryBatches,
+        and(
+          eq(schema.inventoryBatches.product_id, schema.products.id),
+          gt(schema.inventoryBatches.exp_date, today),
+        ),
       )
       .leftJoin(
-        schema.inventoryStock,
-        eq(schema.inventoryStock.batch_id, closestBatches.id),
+        schema.inventoryStocks,
+        eq(schema.inventoryStocks.batch_id, schema.inventoryBatches.id),
       )
       .where(
         and(
           inArray(schema.uomMetrics.id, uomIds),
           isNull(schema.uomMetrics.deleted_at),
         ),
+      )
+      .orderBy(
+        asc(schema.uomMetrics.id),
+        asc(schema.inventoryBatches.exp_date),
+        asc(schema.inventoryBatches.id),
+        asc(schema.inventoryStocks.id),
       );
 
-    const uomsById: Map<string, UomDataWithProductAndStocks> = new Map<
+    // Group flat JOIN rows into UOM -> Product -> Batches[] -> Stocks[]
+    const uomsById: Map<
       string,
-      UomDataWithProductAndStocks
+      {
+        data: UomDataWithProductAndStocks;
+        batchesById: Map<
+          string,
+          NonNullable<
+            UomDataWithProductAndStocks['product']['inventory_batches']
+          >[number]
+        >;
+      }
+    > = new Map<
+      string,
+      {
+        data: UomDataWithProductAndStocks;
+        batchesById: Map<
+          string,
+          NonNullable<
+            UomDataWithProductAndStocks['product']['inventory_batches']
+          >[number]
+        >;
+      }
     >();
 
     for (const row of rows) {
-      let uom: UomDataWithProductAndStocks | undefined = uomsById.get(row.id);
+      let entry:
+        | {
+            data: UomDataWithProductAndStocks;
+            batchesById: Map<
+              string,
+              NonNullable<
+                UomDataWithProductAndStocks['product']['inventory_batches']
+              >[number]
+            >;
+          }
+        | undefined = uomsById.get(row.id);
 
-      if (!uom) {
-        uom = {
-          id: row.id,
-          barcode: row.barcode,
-          barcode_type: row.barcode_type,
-          uom_name: row.uom_name,
-          multiplier: row.multiplier,
-          selling_price: row.selling_price,
-          metric_name: row.metric_name,
-          is_base_uom: row.is_base_uom,
-          product: {
-            id: row.productId,
-            name: row.productName,
-            inventory_batches:
-              row.batchId !== null
-                ? {
-                    id: row.batchId,
-                    exp_date: row.batchExpDate,
-                    inventory_stocks: [],
-                  }
-                : null,
+      if (!entry) {
+        entry = {
+          data: {
+            id: row.id,
+            barcode: row.barcode,
+            barcode_type: row.barcode_type,
+            uom_name: row.uom_name,
+            multiplier: row.multiplier,
+            selling_price: row.selling_price,
+            metric_name: row.metric_name,
+            is_base_uom: row.is_base_uom,
+            product: {
+              id: row.productId,
+              name: row.productName,
+              inventory_batches: null,
+            },
           },
+          batchesById: new Map(),
         };
-        uomsById.set(row.id, uom);
+        uomsById.set(row.id, entry);
       }
 
-      if (
-        row.stockId !== null &&
-        row.stockQuantityOnHand !== null &&
-        row.stockReservedQuantity !== null
-      ) {
-        uom.product.inventory_batches?.inventory_stocks.push({
-          id: row.stockId,
-          quantity_on_hand: row.stockQuantityOnHand,
-          reserved_quantity: row.stockReservedQuantity,
-        });
+      if (row.batchId !== null) {
+        let batch:
+          | NonNullable<
+              UomDataWithProductAndStocks['product']['inventory_batches']
+            >[number]
+          | undefined = entry.batchesById.get(row.batchId);
+
+        if (!batch) {
+          batch = {
+            id: row.batchId,
+            exp_date: row.batchExpDate,
+            inventory_stocks: [],
+          };
+          entry.batchesById.set(row.batchId, batch);
+
+          if (entry.data.product.inventory_batches === null) {
+            entry.data.product.inventory_batches = [];
+          }
+          entry.data.product.inventory_batches.push(batch);
+        }
+
+        if (
+          row.stockId !== null &&
+          row.stockQuantityOnHand !== null &&
+          row.stockReservedQuantity !== null
+        ) {
+          batch.inventory_stocks.push({
+            id: row.stockId,
+            quantity_on_hand: row.stockQuantityOnHand,
+            reserved_quantity: row.stockReservedQuantity,
+          });
+        }
       }
     }
 
-    return [...uomsById.values()];
+    return [...uomsById.values()].map((entry) => entry.data);
   }
 }
