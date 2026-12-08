@@ -29,7 +29,7 @@ export class DrizzleInventoryBatchesRepository implements InventoryBatchesReposi
     tx?: DatabaseTransaction,
   ): Promise<InventoryBatchData[]> {
     try {
-      const executor: typeof this.db | DatabaseTransaction = tx ?? this.db; // Use the provided transaction if available, otherwise use the default database connection
+      const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
 
       return await executor
         .insert(schema.inventoryBatches)
@@ -39,7 +39,7 @@ export class DrizzleInventoryBatchesRepository implements InventoryBatchesReposi
       if (isDatabaseError(error)) {
         const errorCode: string | undefined = error.code || error.cause?.code;
 
-        if (errorCode === '23503 ') {
+        if (errorCode === '23503') {
           throw new UnprocessableEntityException(
             'One or more po id or product id do not exist in the system.',
           );

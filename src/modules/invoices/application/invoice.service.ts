@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { INVOICE_REPOSITORY_PORT } from '../domain/port/invoice.repository.port';
-import type { InvoiceRepositoryInterface } from '../domain/port/invoice.repository.port';
+import type {
+  InsertInvoiceData,
+  InvoiceRepositoryInterface,
+} from '../domain/port/invoice.repository.port';
+import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 
 @Injectable()
 export class InvoiceService {
@@ -11,5 +15,12 @@ export class InvoiceService {
 
   index() {
     return this.repository.index();
+  }
+
+  public async createInvoice(
+    data: InsertInvoiceData,
+    tx?: DatabaseTransaction,
+  ): Promise<void> {
+    return this.repository.insert(data, tx);
   }
 }

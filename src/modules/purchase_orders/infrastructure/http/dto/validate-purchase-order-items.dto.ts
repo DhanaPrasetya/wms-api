@@ -1,15 +1,16 @@
 import { Type } from 'class-transformer';
 import {
-  IsDate,
+  IsDateString,
   IsEnum,
   IsNotEmpty,
   IsNumber,
   IsPositive,
   IsUUID,
-  MinDate,
+  Matches,
   ValidateNested,
 } from 'class-validator';
 import { PurchaseOrderStatusEnum } from '../../../../../enums/purchaseOrder';
+import { IsFutureDateString } from '../../../../../common/helper/is-future-date-string';
 
 export class OrderedProductsDetails {
   @IsNotEmpty({ message: 'Product ID is required' })
@@ -25,12 +26,16 @@ export class OrderedProductsDetails {
   @IsPositive() // Ensures the number is > 0 (rejects 0 and negative numbers)
   received_quantity!: number;
 
-  @Type(() => Date)
-  @IsDate({ always: true, message: 'Expiration date must be a valid date' })
-  @MinDate(() => new Date(), {
-    message: 'Date must be in the future',
+  @IsNotEmpty({ message: 'Expiration date is required' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'Expiration date must be in YYYY-MM-DD format',
   })
-  exp_date!: Date;
+  @IsDateString(
+    {},
+    { message: 'Expiration date must be a valid calendar date' },
+  )
+  @IsFutureDateString({ message: 'Expiration date must be in the future' })
+  exp_date!: string;
 }
 
 export class ValidatePurchaseOrderItemsDto {

@@ -8,7 +8,7 @@ export type InventoryBatchData = {
   id: string;
   product_id: string;
   po_id: string;
-  exp_date: Date | null;
+  exp_date: string | null;
   created_at: Date;
   updated_at: Date | null;
 };
@@ -16,7 +16,7 @@ export type InventoryBatchData = {
 export type BatchInsertParams = {
   product_id: string;
   po_id: string;
-  exp_date: Date;
+  exp_date: string;
 }[];
 
 export interface InventoryBatchesRepositoryInterface {

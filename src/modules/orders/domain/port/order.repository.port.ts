@@ -9,7 +9,7 @@ export interface OrderData {
   id: string;
   status: string;
   created_at: Date;
-  deleted_at: Date | null;
+  deleted_at?: Date | null;
 }
 
 export interface OrderRepositoryInterface {

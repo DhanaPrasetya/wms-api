@@ -22,6 +22,20 @@
       "when": 1796547565733,
       "tag": "0002_mature_marrow",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796713655791,
+      "tag": "0003_dark_kid_colt",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796716794470,
+      "tag": "0004_gray_nocturne",
+      "breakpoints": true
     }
   ]
 }

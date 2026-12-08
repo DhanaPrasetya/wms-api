@@ -22,7 +22,9 @@ export const invoices = pgTable(
       precision: 12,
       scale: 2,
     }).notNull(),
-    status: varchar('status', { length: 30 }).notNull().default('PENDING'),
+    status: varchar('status', { length: 30 }).notNull(),
+    payment_method: varchar('payment_method', { length: 30 }).notNull(),
+    payment_proof: varchar('payment_proof', { length: 255 }),
     deadline: date('deadline').notNull(),
     order_date: date('order_date').notNull(),
     created_at: timestamp('created_at', { withTimezone: true })

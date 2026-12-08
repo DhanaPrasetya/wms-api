@@ -45,6 +45,9 @@ import { OrderedItemsService } from '../../ordered_items/application/ordered-ite
 import { InsertOrderedItemData } from '../../ordered_items/domain/port/ordered-items.repository.port';
 import { InventoryStocksService } from '../../inventory_stocks/application/inventory-stocks.service';
 import type { InventoryStockUpdateParams } from '../../inventory_stocks/domain/port/inventory-stocks.repository.port';
+import { InvoiceService } from '../../invoices/application/invoice.service';
+import { InvoiceStatusEnum } from '../../../enums/invoices';
+import { OrderStatusEnum } from '../../../enums/orderStatus';
 
 export type ChangeApprovalStatusParams = {
   id: string;
@@ -70,6 +73,7 @@ export default class ProcessingApprovalService {
     private readonly orderService: OrderService,
     private readonly orderedItemsService: OrderedItemsService,
     private readonly inventoryStocksService: InventoryStocksService,
+    private readonly invoiceService: InvoiceService,
   ) {}
 
   private async processApprovedProductAddition(
@@ -135,16 +139,16 @@ export default class ProcessingApprovalService {
   }
 
   private async processApprovedSellingProduct(
-    uoms: CustomerOrderApprovalPayload,
+    payload: CustomerOrderApprovalPayload,
     tx: DatabaseTransaction,
   ): Promise<void> {
-    if (uoms.length === 0) {
+    if (payload.uoms.length === 0) {
       throw new BadRequestException(
         'An approved customer order must contain at least one UOM',
       );
     }
 
-    const uomIds: string[] = uoms.map((uom) => uom.id);
+    const uomIds: string[] = payload.uoms.map((uom) => uom.id);
     const uomsDataWithProduct: UomDataWithProductAndStocks[] =
       await this.uomService.batchFetchDataRequiredForSellingProducts(
         uomIds,
@@ -166,7 +170,7 @@ export default class ProcessingApprovalService {
     >();
     const orderedItemsToInsert: Omit<InsertOrderedItemData, 'order_id'>[] = [];
 
-    for (const requestedUom of uoms) {
+    for (const requestedUom of payload.uoms) {
       const uomData: UomDataWithProductAndStocks | undefined = uomsById.get(
         requestedUom.id,
       );
@@ -251,7 +255,26 @@ export default class ProcessingApprovalService {
       });
     }
 
-    const orderData: OrderData = await this.orderService.insertOrderData(tx);
+    const orderData: OrderData = await this.orderService.insertOrderData(
+      OrderStatusEnum.PREPARED,
+      tx,
+    );
+
+    await this.invoiceService.createInvoice(
+      {
+        order_id: orderData.id,
+        recipient: payload.recipient,
+        total_amount: orderedItemsToInsert
+          .reduce((sum, item) => sum + item.total_price, 0)
+          .toString(),
+        status: InvoiceStatusEnum.PENDING,
+        payment_method: payload.payment_method,
+        payment_proof: null,
+        deadline: payload.deadline,
+        order_date: payload.order_date,
+      },
+      tx,
+    );
 
     await this.orderedItemsService.batchInsert(
       orderedItemsToInsert.map((item) => ({
@@ -360,7 +383,7 @@ export default class ProcessingApprovalService {
         });
       },
       {
-        isolationLevel: 'read committed', // Set the isolation level to 'read committed' for this transaction
+        isolationLevel: 'repeatable read', // Set the isolation level to 'repeatable read' for this transaction
       },
     );
   }

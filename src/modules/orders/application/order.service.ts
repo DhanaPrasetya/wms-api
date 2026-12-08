@@ -20,15 +20,27 @@ import {
 } from '../../../database/config/drizzleConnection';
 import { DATABASE } from '../../../database/database.module';
 import { UomDataWithProductAndStocks } from '../../uom_metrics/domain/port/uom.repository.port';
+import { PaymentMethodEnum } from '../../../enums/invoices';
+
+// export type CustomerOrderApprovalPayload = {
+//   id: string;
+//   quantity: number;
+// }[];
 
 export type CustomerOrderApprovalPayload = {
-  id: string;
-  quantity: number;
-}[];
+  recipient: string;
+  payment_method: PaymentMethodEnum;
+  order_date: string;
+  deadline: string;
+  uoms: {
+    id: string;
+    quantity: number;
+  }[];
+};
 
 interface CustomerOrderApprovalRequest {
   title: string;
-  uoms: CustomerOrderApprovalPayload;
+  details: CustomerOrderApprovalPayload;
 }
 
 @Injectable()
@@ -52,13 +64,19 @@ export class OrderService {
   ): Promise<void> {
     const uomsArray: string[] = [];
 
-    for (const uom of params.uoms) {
+    for (const uom of params.details.uoms) {
       if (uomsArray.includes(uom.id)) {
         throw new BadRequestException(
           `Duplicate UOM id '${uom.id}' is not allowed in the request`,
         );
       }
       uomsArray.push(uom.id);
+    }
+
+    if (params.details.order_date > params.details.deadline) {
+      throw new UnprocessableEntityException(
+        `Order date cannot be later than the deadline`,
+      );
     }
 
     await this.db.transaction(
@@ -75,14 +93,30 @@ export class OrderService {
           );
         }
 
-        const uomsById = new Map(
+        const uomsById: Map<string, UomDataWithProductAndStocks> = new Map(
           uomsData.map((uomData) => [uomData.id, uomData]),
         );
-        const quantitiesDeductedByStockId = new Map<string, number>();
+        const quantitiesDeductedByStockId: Map<string, number> = new Map<
+          string,
+          number
+        >();
 
-        for (const requestedUom of params.uoms) {
-          const uomData = uomsById.get(requestedUom.id);
-          const inventoryBatch = uomData?.product.inventory_batches;
+        for (const requestedUom of params.details.uoms) {
+          const uomData: UomDataWithProductAndStocks | undefined = uomsById.get(
+            requestedUom.id,
+          );
+          const inventoryBatch:
+            | {
+                id: string;
+                exp_date: Date | null;
+                inventory_stocks: {
+                  id: string;
+                  quantity_on_hand: number;
+                  reserved_quantity: number;
+                }[];
+              }
+            | null
+            | undefined = uomData?.product.inventory_batches;
 
           if (!uomData || !inventoryBatch) {
             throw new UnprocessableEntityException(
@@ -90,7 +124,8 @@ export class OrderService {
             );
           }
 
-          let remainingQuantity = requestedUom.quantity * uomData.multiplier;
+          let remainingQuantity: number =
+            requestedUom.quantity * uomData.multiplier;
 
           if (!Number.isInteger(remainingQuantity) || remainingQuantity <= 0) {
             throw new BadRequestException(
@@ -99,9 +134,9 @@ export class OrderService {
           }
 
           for (const stock of inventoryBatch.inventory_stocks) {
-            const alreadyDeducted =
+            const alreadyDeducted: number =
               quantitiesDeductedByStockId.get(stock.id) ?? 0;
-            const availableQuantity =
+            const availableQuantity: number =
               stock.quantity_on_hand -
               stock.reserved_quantity -
               alreadyDeducted;
@@ -110,7 +145,7 @@ export class OrderService {
               continue;
             }
 
-            const quantityToDeduct = Math.min(
+            const quantityToDeduct: number = Math.min(
               availableQuantity,
               remainingQuantity,
             );
@@ -137,7 +172,7 @@ export class OrderService {
           reviewerRole: UserRolesEnum.ACCOUNTANT,
           approvalType: ApprovalTypeEnum.SELLING_PRODUCT,
           title: params.title,
-          data: params.uoms,
+          data: params.details,
           tx,
         });
       },
@@ -147,11 +182,11 @@ export class OrderService {
     );
   }
 
-  public async insertOrderData(tx?: DatabaseTransaction): Promise<OrderData> {
-    const orderData: OrderData = await this.repository.insert(
-      OrderStatusEnum.PENDING,
-      tx,
-    );
+  public async insertOrderData(
+    status: OrderStatusEnum,
+    tx?: DatabaseTransaction,
+  ): Promise<OrderData> {
+    const orderData: OrderData = await this.repository.insert(status, tx);
     return orderData;
   }
 }

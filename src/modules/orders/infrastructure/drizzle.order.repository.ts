@@ -20,16 +20,16 @@ export class DrizzleOrderRepository implements OrderRepositoryInterface {
   }
 
   async insert(
-    status: OrderStatusEnum,
+    statusParam: OrderStatusEnum,
     tx?: DatabaseTransaction,
   ): Promise<OrderData> {
-    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db; // Use the provided transaction if available, otherwise use the default database connection
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
 
-    const [data]: OrderData[] = await executor
+    const [createdOrder]: OrderData[] = await executor
       .insert(schema.orders)
-      .values({ status })
+      .values({ status: statusParam })
       .returning();
 
-    return data;
+    return createdOrder;
   }
 }

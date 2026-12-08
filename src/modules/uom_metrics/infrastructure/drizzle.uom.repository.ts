@@ -189,9 +189,13 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
     }
 
     const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
-    const now: Date = new Date();
 
     // 1. Subquery: pick 1 future batch per product_id with the closest exp_date
+    // Format current local date (WIB / Asia/Jakarta) as 'YYYY-MM-DD'
+    const today: string = new Date().toLocaleDateString('en-CA', {
+      timeZone: 'Asia/Jakarta',
+    });
+
     // eslint-disable-next-line
     const closestBatches: any = executor
       .selectDistinctOn([schema.inventoryBatches.product_id], {
@@ -200,7 +204,7 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
         exp_date: schema.inventoryBatches.exp_date,
       })
       .from(schema.inventoryBatches)
-      .where(gt(schema.inventoryBatches.exp_date, now))
+      .where(gt(schema.inventoryBatches.exp_date, today))
       .orderBy(
         asc(schema.inventoryBatches.product_id),
         asc(schema.inventoryBatches.exp_date),

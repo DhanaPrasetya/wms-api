@@ -1,4 +1,4 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, Delete } from '@nestjs/common';
 import { OrderService } from '../../application/order.service';
 import { UserRolesEnum } from '../../../../enums/userRoles';
 import {
@@ -21,5 +21,15 @@ export class OrderController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     await this.orderService.requestCustomerOrderApproval(body, user.id);
+  }
+
+  @Auth(UserRolesEnum.PURCHASING)
+  @StandardResponse()
+  @Delete()
+  async cancelPurchaseOrder(
+    @Body() body: ,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.orderService.requestCustomerOrderCancellation(body, user.id);
   }
 }

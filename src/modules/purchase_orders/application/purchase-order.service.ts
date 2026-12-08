@@ -49,7 +49,7 @@ export type ValidatePurchaseOrderItemsData = {
     product_id: string;
     uom_id: string;
     received_quantity: number;
-    exp_date: Date;
+    exp_date: string;
   }[];
 };
 

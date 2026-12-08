@@ -11,6 +11,7 @@ import { WarehouseLocationsModule } from '../../warehouse_locations/infrastructu
 import { OrderModule } from '../../orders/infrastructure/order.module';
 import { OrderedItemsModule } from '../../ordered_items/infrastructure/ordered-items.module';
 import { InventoryStocksModule } from '../../inventory_stocks/infrastructure/inventory-stocks.module';
+import { InvoiceModule } from '../../invoices/infrastructure/invoice.module';
 
 @Module({
   controllers: [ProcessingApprovalController],
@@ -30,6 +31,7 @@ import { InventoryStocksModule } from '../../inventory_stocks/infrastructure/inv
     OrderModule,
     OrderedItemsModule,
     InventoryStocksModule,
+    InvoiceModule,
   ],
   exports: [ProcessingApprovalService],
 })

@@ -1,7 +1,7 @@
 import {
   pgTable,
   uuid,
-  varchar,
+  date,
   timestamp,
   unique,
   index,
@@ -20,7 +20,7 @@ export const inventoryBatches = pgTable(
     po_id: uuid('po_id')
       .notNull()
       .references(() => purchaseOrders.id, { onDelete: 'restrict' }),
-    exp_date: timestamp('exp_date', { withTimezone: true }),
+    exp_date: date('exp_date').notNull(),
     created_at: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
