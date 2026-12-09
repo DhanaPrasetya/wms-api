@@ -12,7 +12,7 @@ import {
 import { warehouseLocations } from './warehouse_locations';
 import { inventoryBatches } from './inventory_batches';
 
-export const inventoryStock = pgTable(
+export const inventoryStocks = pgTable(
   'inventory_stocks',
   {
     id: uuid('id').defaultRandom().primaryKey(),
@@ -39,13 +39,16 @@ export const inventoryStock = pgTable(
   ],
 );
 
-export const inventoryStockRelations = relations(inventoryStock, ({ one }) => ({
-  location: one(warehouseLocations, {
-    fields: [inventoryStock.location_id],
-    references: [warehouseLocations.id],
+export const inventoryStockRelations = relations(
+  inventoryStocks,
+  ({ one }) => ({
+    location: one(warehouseLocations, {
+      fields: [inventoryStocks.location_id],
+      references: [warehouseLocations.id],
+    }),
+    batch: one(inventoryBatches, {
+      fields: [inventoryStocks.batch_id],
+      references: [inventoryBatches.id],
+    }),
   }),
-  batch: one(inventoryBatches, {
-    fields: [inventoryStock.batch_id],
-    references: [inventoryBatches.id],
-  }),
-}));
+);

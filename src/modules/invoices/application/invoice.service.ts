@@ -5,6 +5,7 @@ import type {
   InvoiceRepositoryInterface,
 } from '../domain/port/invoice.repository.port';
 import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
+import { InvoiceStatusEnum } from '../../../enums/invoices';
 
 @Injectable()
 export class InvoiceService {
@@ -22,5 +23,13 @@ export class InvoiceService {
     tx?: DatabaseTransaction,
   ): Promise<void> {
     return this.repository.insert(data, tx);
+  }
+
+  public async updateInvoiceStatusByOrderId(
+    orderId: string,
+    status: InvoiceStatusEnum,
+    tx?: DatabaseTransaction,
+  ): Promise<void> {
+    return this.repository.updateStatusByOrderId(orderId, status, tx);
   }
 }

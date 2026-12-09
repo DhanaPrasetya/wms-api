@@ -120,12 +120,12 @@ export default class UomService {
     await this.uomRepository.batchUpdateSellingPrice(uoms, tx);
   }
 
-  public async batchFetchDataRequiredForSellingProducts(
+  public async batchFetchDataRequiredForSellingProductsSortedByExpiredDate(
     uomIds: string[],
     tx?: DatabaseTransaction,
   ): Promise<UomDataWithProductAndStocks[]> {
     const uoms: UomDataWithProductAndStocks[] =
-      await this.uomRepository.batchFetchProductsStockWithClosestFutureExpDate(
+      await this.uomRepository.batchFetchProductsStockSortedByExpDate(
         uomIds,
         tx,
       );

@@ -7,7 +7,7 @@ import {
   index,
   boolean,
 } from 'drizzle-orm/pg-core';
-import { inventoryStock } from './inventory_stocks';
+import { inventoryStocks } from './inventory_stocks';
 import { stockMovements } from './stock_movements';
 
 export const warehouseLocations = pgTable(
@@ -36,7 +36,7 @@ export const warehouseLocations = pgTable(
 export const warehouseLocationsRelations = relations(
   warehouseLocations,
   ({ many }) => ({
-    inventoryStocks: many(inventoryStock),
+    inventoryStocks: many(inventoryStocks),
     outgoingStockMovements: many(stockMovements, {
       relationName: 'stockMovementFromLocation',
     }),

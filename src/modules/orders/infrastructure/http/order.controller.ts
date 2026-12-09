@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Delete } from '@nestjs/common';
+import { Controller, Post, Body, Delete, Param } from '@nestjs/common';
 import { OrderService } from '../../application/order.service';
 import { UserRolesEnum } from '../../../../enums/userRoles';
 import {
@@ -8,6 +8,7 @@ import {
 import { StandardResponse } from '../../../../common/decorators/standard-response.decorators';
 import type { AuthenticatedUser } from '../../../../common/decorators/auth.decorators';
 import { RequestCustomerOrderApprovalDto } from './dto/request-customer-order-approval.dto';
+import { OrderNumberParamDto } from './dto/order-number-param.dto';
 
 @Controller('orders')
 export class OrderController {
@@ -25,11 +26,11 @@ export class OrderController {
 
   @Auth(UserRolesEnum.PURCHASING)
   @StandardResponse()
-  @Delete()
+  @Delete(':order_number')
   async cancelPurchaseOrder(
-    @Body() body: ,
+    @Param() param: OrderNumberParamDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.orderService.requestCustomerOrderCancellation(body, user.id);
+    await this.orderService.cancelCustomerOrder(param.order_number, user.id);
   }
 }

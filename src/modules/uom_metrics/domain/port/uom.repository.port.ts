@@ -17,15 +17,17 @@ export interface UomDataWithProductAndStocks extends UomData {
   product: {
     id: string;
     name: string;
-    inventory_batches: {
-      id: string;
-      exp_date: Date | null;
-      inventory_stocks: {
-        id: string;
-        quantity_on_hand: number;
-        reserved_quantity: number;
-      }[];
-    } | null;
+    inventory_batches:
+      | {
+          id: string;
+          exp_date: string | null;
+          inventory_stocks: {
+            id: string;
+            quantity_on_hand: number;
+            reserved_quantity: number;
+          }[];
+        }[]
+      | null;
   };
 }
 
@@ -55,7 +57,7 @@ export interface UomRepositoryInterface {
     uoms: UomPriceSellingPriceUpdateDataPayload,
     trx?: DatabaseTransaction,
   ): Promise<void>;
-  batchFetchProductsStockWithClosestFutureExpDate(
+  batchFetchProductsStockSortedByExpDate(
     uomIds: string[],
     tx?: DatabaseTransaction,
   ): Promise<UomDataWithProductAndStocks[]>;

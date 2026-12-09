@@ -36,6 +36,34 @@
       "when": 1796716794470,
       "tag": "0004_gray_nocturne",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796794363028,
+      "tag": "0005_tiresome_tomas",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796798241976,
+      "tag": "0006_parallel_zodiak",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796799060273,
+      "tag": "0007_melted_arclight",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796804005387,
+      "tag": "0008_lyrical_gideon",
+      "breakpoints": true
     }
   ]
 }

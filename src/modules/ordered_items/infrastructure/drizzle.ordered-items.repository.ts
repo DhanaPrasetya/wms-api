@@ -27,16 +27,19 @@ export class DrizzleOrderedItemsRepository implements OrderedItemsRepositoryInte
   public async batchInsert(
     param: InsertOrderedItemData[],
     tx?: DatabaseTransaction,
-  ): Promise<void> {
+  ): Promise<Pick<OrderedItemData, 'id'>[]> {
     try {
       const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
-      await executor.insert(schema.orderedItems).values(
-        param.map((item) => ({
-          ...item,
-          price_per_quantity: String(item.price_per_quantity),
-          total_price: String(item.total_price),
-        })),
-      );
+      return await executor
+        .insert(schema.orderedItems)
+        .values(
+          param.map((item) => ({
+            ...item,
+            price_per_quantity: String(item.price_per_quantity),
+            total_price: String(item.total_price),
+          })),
+        )
+        .returning({ id: schema.orderedItems.id });
     } catch (error: unknown) {
       if (isDatabaseError(error)) {
         const errorCode: string | undefined = error.code || error.cause?.code;
