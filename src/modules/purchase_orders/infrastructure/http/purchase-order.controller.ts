@@ -7,6 +7,7 @@ import type { AuthenticatedUser } from '../../../../common/decorators/auth.decor
 import { StandardResponse } from '../../../../common/decorators/standard-response.decorators';
 import { RequestPurchaseOrderDto } from './dto/request-purchase-order.dto';
 import { ValidatePurchaseOrderItemsDto } from './dto/validate-purchase-order-items.dto';
+import { PurchaseOrderNumberParamDto } from './dto/purchase-order-number-param.dto';
 
 @Controller('purchase-orders')
 export class PurchaseOrderController {
@@ -45,11 +46,11 @@ export class PurchaseOrderController {
   @StandardResponse()
   @Delete(':po_number')
   async cancelOpenedPurchaseOrder(
-    @Param('po_number') po_number: string,
+    @Param('po_number') param: PurchaseOrderNumberParamDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     await this.purchaseOrderService.cancelOpenedPurchaseOrder(
-      po_number,
+      param.po_number,
       user.id,
       user.ai_agent,
     );

@@ -7,6 +7,7 @@ import {
   index,
   numeric,
   date,
+  boolean,
 } from 'drizzle-orm/pg-core';
 import { orders } from './orders';
 
@@ -27,6 +28,8 @@ export const invoices = pgTable(
     payment_proof: varchar('payment_proof', { length: 255 }),
     deadline: date('deadline').notNull(),
     order_date: date('order_date').notNull(),
+    is_refunded: boolean('is_refunded').notNull(),
+    refund_proof: varchar('refund_proof', { length: 255 }),
     created_at: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

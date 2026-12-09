@@ -1,6 +1,7 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import type { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 import type { UomDataWithProductAndStocks } from '../../uom_metrics/domain/port/uom.repository.port';
+import { PaymentMethodEnum } from '../../../enums/invoices';
 import { createMock, type TestMock } from '../../../../test/helpers/jest-mock';
 import { OrderService } from './order.service';
 
@@ -15,12 +16,17 @@ describe('OrderService', () => {
   let service: OrderService;
   let db: { transaction: TestMock };
   let approvalService: { createApprovalRequest: TestMock };
-  let uomService: { batchFetchDataRequiredForSellingProducts: TestMock };
+  let uomService: {
+    batchFetchDataRequiredForSellingProductsSortedByExpiredDate: TestMock;
+  };
 
   const makeUom = (
     id: string,
     multiplier: number,
     inventoryStocks = [stock],
+    laterBatches: NonNullable<
+      UomDataWithProductAndStocks['product']['inventory_batches']
+    > = [],
   ): UomDataWithProductAndStocks => ({
     id,
     barcode: `${id}-barcode`,
@@ -33,11 +39,25 @@ describe('OrderService', () => {
     product: {
       id: 'product-1',
       name: 'Product One',
-      inventory_batches: {
-        id: 'batch-1',
-        exp_date: null,
-        inventory_stocks: inventoryStocks,
-      },
+      inventory_batches: [
+        {
+          id: 'batch-1',
+          exp_date: '2026-12-20',
+          inventory_stocks: inventoryStocks,
+        },
+        ...laterBatches,
+      ],
+    },
+  });
+
+  const makeRequest = (uoms: { id: string; quantity: number }[]) => ({
+    title: 'Customer order',
+    details: {
+      recipient: 'Customer',
+      payment_method: PaymentMethodEnum.CASH,
+      order_date: '2026-12-09',
+      deadline: '2026-12-10',
+      uoms,
     },
   });
 
@@ -52,9 +72,8 @@ describe('OrderService', () => {
       createApprovalRequest: createMock().mockResolvedValue(undefined),
     };
     uomService = {
-      batchFetchDataRequiredForSellingProducts: createMock().mockResolvedValue([
-        makeUom('uom-1', 3),
-      ]),
+      batchFetchDataRequiredForSellingProductsSortedByExpiredDate:
+        createMock().mockResolvedValue([makeUom('uom-1', 3)]),
     };
     service = new OrderService(
       {} as never,
@@ -66,7 +85,7 @@ describe('OrderService', () => {
 
   it('checks available inventory after converting the requested UOM quantity', async () => {
     await service.requestCustomerOrderApproval(
-      { title: 'Customer order', uoms: [{ id: 'uom-1', quantity: 2 }] },
+      makeRequest([{ id: 'uom-1', quantity: 2 }]),
       'user-1',
     );
 
@@ -76,7 +95,7 @@ describe('OrderService', () => {
   it('rejects a request when available inventory is insufficient', async () => {
     await expect(
       service.requestCustomerOrderApproval(
-        { title: 'Customer order', uoms: [{ id: 'uom-1', quantity: 3 }] },
+        makeRequest([{ id: 'uom-1', quantity: 3 }]),
         'user-1',
       ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
@@ -85,24 +104,58 @@ describe('OrderService', () => {
   });
 
   it('counts shared stock only once across requested UOMs', async () => {
-    uomService.batchFetchDataRequiredForSellingProducts.mockResolvedValue([
-      makeUom('uom-1', 1),
-      makeUom('uom-2', 1),
-    ]);
+    uomService.batchFetchDataRequiredForSellingProductsSortedByExpiredDate.mockResolvedValue(
+      [makeUom('uom-1', 1), makeUom('uom-2', 1)],
+    );
 
     await expect(
       service.requestCustomerOrderApproval(
-        {
-          title: 'Customer order',
-          uoms: [
-            { id: 'uom-1', quantity: 4 },
-            { id: 'uom-2', quantity: 4 },
-          ],
-        },
+        makeRequest([
+          { id: 'uom-1', quantity: 4 },
+          { id: 'uom-2', quantity: 4 },
+        ]),
         'user-1',
       ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
 
     expect(approvalService.createApprovalRequest).not.toHaveBeenCalled();
+  });
+
+  it('checks available inventory across batches in expiry order', async () => {
+    uomService.batchFetchDataRequiredForSellingProductsSortedByExpiredDate.mockResolvedValue(
+      [
+        makeUom(
+          'uom-1',
+          1,
+          [
+            {
+              id: 'earliest-stock',
+              quantity_on_hand: 2,
+              reserved_quantity: 0,
+            },
+          ],
+          [
+            {
+              id: 'later-batch',
+              exp_date: '2027-01-20',
+              inventory_stocks: [
+                {
+                  id: 'later-stock',
+                  quantity_on_hand: 5,
+                  reserved_quantity: 2,
+                },
+              ],
+            },
+          ],
+        ),
+      ],
+    );
+
+    await service.requestCustomerOrderApproval(
+      makeRequest([{ id: 'uom-1', quantity: 4 }]),
+      'user-1',
+    );
+
+    expect(approvalService.createApprovalRequest).toHaveBeenCalledTimes(1);
   });
 });

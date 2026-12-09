@@ -2,11 +2,14 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { ORDER_REPOSITORY_PORT } from '../domain/port/order.repository.port';
 import type {
   OrderData,
+  OrderDataInsert,
+  OrderDataWithRelations,
   OrderRepositoryInterface,
 } from '../domain/port/order.repository.port';
 import ApprovalService from '../../approvals/application/approval.service';
@@ -14,18 +17,16 @@ import UomService from '../../uom_metrics/application/uom.service';
 import { UserRolesEnum } from '../../../enums/userRoles';
 import { ApprovalTypeEnum } from '../../../enums/approvals';
 import { OrderStatusEnum } from '../../../enums/orderStatus';
-import {
-  database,
-  DatabaseTransaction,
-} from '../../../database/config/drizzleConnection';
+import { database } from '../../../database/config/drizzleConnection';
+import type { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 import { DATABASE } from '../../../database/database.module';
-import { UomDataWithProductAndStocks } from '../../uom_metrics/domain/port/uom.repository.port';
-import { PaymentMethodEnum } from '../../../enums/invoices';
-
-// export type CustomerOrderApprovalPayload = {
-//   id: string;
-//   quantity: number;
-// }[];
+import type { UomDataWithProductAndStocks } from '../../uom_metrics/domain/port/uom.repository.port';
+import { InvoiceStatusEnum, PaymentMethodEnum } from '../../../enums/invoices';
+import { InvoiceService } from '../../invoices/application/invoice.service';
+import { InventoryStockIncrementParams } from '../../inventory_stocks/domain/port/inventory-stocks.repository.port';
+import { InventoryStocksService } from '../../inventory_stocks/application/inventory-stocks.service';
+import { ActivityLogsService } from '../../activity_logs/application/activity-logs.service';
+import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
 
 export type CustomerOrderApprovalPayload = {
   recipient: string;
@@ -52,6 +53,9 @@ export class OrderService {
     private readonly uomService: UomService,
     @Inject(DATABASE)
     private readonly db: typeof database,
+    private readonly invoiceService: InvoiceService,
+    private readonly inventoryStocksService: InventoryStocksService,
+    private readonly activityLogsService: ActivityLogsService,
   ) {}
 
   index() {
@@ -62,6 +66,12 @@ export class OrderService {
     params: CustomerOrderApprovalRequest,
     userId: string,
   ): Promise<void> {
+    if (params.details.uoms.length === 0) {
+      throw new BadRequestException(
+        'A customer order must contain at least one UOM',
+      );
+    }
+
     const uomsArray: string[] = [];
 
     for (const uom of params.details.uoms) {
@@ -82,7 +92,7 @@ export class OrderService {
     await this.db.transaction(
       async (tx) => {
         const uomsData: UomDataWithProductAndStocks[] =
-          await this.uomService.batchFetchDataRequiredForSellingProducts(
+          await this.uomService.batchFetchDataRequiredForSellingProductsSortedByExpiredDate(
             uomsArray,
             tx,
           );
@@ -105,20 +115,20 @@ export class OrderService {
           const uomData: UomDataWithProductAndStocks | undefined = uomsById.get(
             requestedUom.id,
           );
-          const inventoryBatch:
+          const inventoryBatches:
             | {
                 id: string;
-                exp_date: Date | null;
+                exp_date: string | null;
                 inventory_stocks: {
                   id: string;
                   quantity_on_hand: number;
                   reserved_quantity: number;
                 }[];
-              }
+              }[]
             | null
             | undefined = uomData?.product.inventory_batches;
 
-          if (!uomData || !inventoryBatch) {
+          if (!uomData || !inventoryBatches || inventoryBatches.length === 0) {
             throw new UnprocessableEntityException(
               `No inventory batches found for the requested product UOM ${requestedUom.id}`,
             );
@@ -133,27 +143,33 @@ export class OrderService {
             );
           }
 
-          for (const stock of inventoryBatch.inventory_stocks) {
-            const alreadyDeducted: number =
-              quantitiesDeductedByStockId.get(stock.id) ?? 0;
-            const availableQuantity: number =
-              stock.quantity_on_hand -
-              stock.reserved_quantity -
-              alreadyDeducted;
+          for (const inventoryBatch of inventoryBatches) {
+            for (const stock of inventoryBatch.inventory_stocks) {
+              const alreadyDeducted: number =
+                quantitiesDeductedByStockId.get(stock.id) ?? 0;
+              const availableQuantity: number =
+                stock.quantity_on_hand -
+                stock.reserved_quantity -
+                alreadyDeducted;
 
-            if (availableQuantity <= 0) {
-              continue;
+              if (availableQuantity <= 0) {
+                continue;
+              }
+
+              const quantityToDeduct: number = Math.min(
+                availableQuantity,
+                remainingQuantity,
+              );
+              quantitiesDeductedByStockId.set(
+                stock.id,
+                alreadyDeducted + quantityToDeduct,
+              );
+              remainingQuantity -= quantityToDeduct;
+
+              if (remainingQuantity === 0) {
+                break;
+              }
             }
-
-            const quantityToDeduct: number = Math.min(
-              availableQuantity,
-              remainingQuantity,
-            );
-            quantitiesDeductedByStockId.set(
-              stock.id,
-              alreadyDeducted + quantityToDeduct,
-            );
-            remainingQuantity -= quantityToDeduct;
 
             if (remainingQuantity === 0) {
               break;
@@ -183,10 +199,88 @@ export class OrderService {
   }
 
   public async insertOrderData(
-    status: OrderStatusEnum,
+    param: OrderDataInsert,
     tx?: DatabaseTransaction,
   ): Promise<OrderData> {
-    const orderData: OrderData = await this.repository.insert(status, tx);
-    return orderData;
+    return await this.repository.insert(param, tx);
+  }
+
+  public async updateOrderStatusByOrderNumber(
+    orderNumber: string,
+    status: OrderStatusEnum,
+    tx?: DatabaseTransaction,
+  ): Promise<void> {
+    await this.repository.updateOrderStatusByOrderNumber(
+      orderNumber,
+      status,
+      tx,
+    );
+  }
+  public async cancelCustomerOrder(
+    orderNumber: string,
+    userId: string,
+  ): Promise<void> {
+    await this.db.transaction(
+      async (tx) => {
+        const orderData: OrderDataWithRelations | null =
+          await this.repository.findByOrderNumberWithRelations(orderNumber, tx);
+
+        if (!orderData) {
+          throw new NotFoundException(
+            `Order with order number ${orderNumber} does not exist`,
+          );
+        }
+
+        if (orderData.status === OrderStatusEnum.COMPLETED) {
+          throw new UnprocessableEntityException(
+            `Order with id ${orderNumber} has already been completed and cannot be cancelled`,
+          );
+        }
+
+        if (orderData.status === OrderStatusEnum.CANCELLED) {
+          throw new UnprocessableEntityException(
+            `Order with id ${orderNumber} has already been cancelled`,
+          );
+        }
+
+        const refundStock: InventoryStockIncrementParams[] = [];
+
+        for (const orderedItem of orderData.ordered_items) {
+          for (const allocation of orderedItem.order_item_allocations) {
+            refundStock.push({
+              id: allocation.inventory_stock_id,
+              quantity_on_hand: allocation.quantity, // Add back the quantity to quantity_on_hand
+              reserved_quantity: -allocation.quantity, // Subtract the quantity from reserved_quantity
+            });
+          }
+        }
+
+        await this.inventoryStocksService.batchIncrementInventoryStockQuantity(
+          refundStock,
+          tx,
+        );
+
+        await this.updateOrderStatusByOrderNumber(
+          orderNumber,
+          OrderStatusEnum.CANCELLED,
+          tx,
+        );
+
+        await this.invoiceService.updateInvoiceStatusByOrderId(
+          orderData.id,
+          InvoiceStatusEnum.CANCELLED,
+          tx,
+        );
+
+        await this.activityLogsService.createLog({
+          userId: userId,
+          aiAgent: false,
+          operation: ActivityLogsOperationEnum.DELETE,
+          description: `User cancelled order with order number '${orderNumber}'`,
+          tx,
+        });
+      },
+      { isolationLevel: 'repeatable read' },
+    );
   }
 }

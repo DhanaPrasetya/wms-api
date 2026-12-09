@@ -1,4 +1,5 @@
 import { DatabaseTransaction } from '../../../../database/config/drizzleConnection';
+import { InvoiceStatusEnum } from '../../../../enums/invoices';
 
 export const INVOICE_REPOSITORY_PORT: unique symbol = Symbol(
   'INVOICE_REPOSITORY_PORT',
@@ -13,6 +14,8 @@ export interface InsertInvoiceData {
   payment_proof?: string | null;
   deadline: string;
   order_date: string;
+  is_refunded: boolean;
+  refund_proof?: string | null;
 }
 
 export interface InvoiceData extends InsertInvoiceData {
@@ -24,4 +27,9 @@ export interface InvoiceData extends InsertInvoiceData {
 export interface InvoiceRepositoryInterface {
   index(): Promise<InvoiceData[]>;
   insert(data: InsertInvoiceData, tx?: DatabaseTransaction): Promise<void>;
+  updateStatusByOrderId(
+    orderId: string,
+    status: InvoiceStatusEnum,
+    tx?: DatabaseTransaction,
+  ): Promise<void>;
 }

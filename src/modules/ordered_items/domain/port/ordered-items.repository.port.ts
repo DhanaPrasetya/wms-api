@@ -29,5 +29,5 @@ export interface OrderedItemsRepositoryInterface {
   batchInsert(
     param: InsertOrderedItemData[],
     tx?: DatabaseTransaction,
-  ): Promise<void>;
+  ): Promise<Pick<OrderedItemData, 'id'>[]>;
 }
