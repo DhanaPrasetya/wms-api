@@ -49,7 +49,7 @@ import type {
 import { InventoryStocksService } from '../../inventory_stocks/application/inventory-stocks.service';
 import type { InventoryStockIncrementParams } from '../../inventory_stocks/domain/port/inventory-stocks.repository.port';
 import { InvoiceService } from '../../invoices/application/invoice.service';
-import { InvoiceStatusEnum } from '../../../enums/invoices';
+import { PaymentStatusEnum } from '../../../enums/invoices';
 import { OrderStatusEnum } from '../../../enums/orderStatus';
 import OrderItemAllocationService from '../../order_item_allocations/application/order-item-allocation.service';
 import type { OrderItemAllocationInsertData } from '../../order_item_allocations/domain/port/order-item-allocation.repository.port';
@@ -297,7 +297,7 @@ export default class ProcessingApprovalService {
         total_amount: orderedItemsToInsert
           .reduce((sum, item) => sum + item.total_price, 0)
           .toString(),
-        status: InvoiceStatusEnum.PENDING,
+        payment_status: PaymentStatusEnum.PENDING,
         payment_method: payload.payment_method,
         payment_proof: null,
         deadline: payload.deadline,

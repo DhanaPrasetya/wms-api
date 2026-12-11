@@ -21,8 +21,7 @@ import { database } from '../../../database/config/drizzleConnection';
 import type { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 import { DATABASE } from '../../../database/database.module';
 import type { UomDataWithProductAndStocks } from '../../uom_metrics/domain/port/uom.repository.port';
-import { InvoiceStatusEnum, PaymentMethodEnum } from '../../../enums/invoices';
-import { InvoiceService } from '../../invoices/application/invoice.service';
+import { PaymentMethodEnum } from '../../../enums/invoices';
 import { InventoryStockIncrementParams } from '../../inventory_stocks/domain/port/inventory-stocks.repository.port';
 import { InventoryStocksService } from '../../inventory_stocks/application/inventory-stocks.service';
 import { ActivityLogsService } from '../../activity_logs/application/activity-logs.service';
@@ -53,7 +52,6 @@ export class OrderService {
     private readonly uomService: UomService,
     @Inject(DATABASE)
     private readonly db: typeof database,
-    private readonly invoiceService: InvoiceService,
     private readonly inventoryStocksService: InventoryStocksService,
     private readonly activityLogsService: ActivityLogsService,
   ) {}
@@ -263,12 +261,6 @@ export class OrderService {
         await this.updateOrderStatusByOrderNumber(
           orderNumber,
           OrderStatusEnum.CANCELLED,
-          tx,
-        );
-
-        await this.invoiceService.updateInvoiceStatusByOrderId(
-          orderData.id,
-          InvoiceStatusEnum.CANCELLED,
           tx,
         );
 

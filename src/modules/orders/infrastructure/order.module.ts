@@ -5,7 +5,6 @@ import { DrizzleOrderRepository } from './drizzle.order.repository';
 import { OrderController } from './http/order.controller';
 import { ApprovalModule } from '../../approvals/infrastructure/approval.module';
 import { UomModule } from '../../uom_metrics/infrastructure/uom.module';
-import { InvoiceModule } from '../../invoices/infrastructure/invoice.module';
 import { InventoryStocksModule } from '../../inventory_stocks/infrastructure/inventory-stocks.module';
 
 @Module({
@@ -14,7 +13,7 @@ import { InventoryStocksModule } from '../../inventory_stocks/infrastructure/inv
     OrderService,
     { provide: ORDER_REPOSITORY_PORT, useClass: DrizzleOrderRepository },
   ],
-  imports: [ApprovalModule, UomModule, InvoiceModule, InventoryStocksModule],
+  imports: [ApprovalModule, UomModule, InventoryStocksModule],
   exports: [OrderService],
 })
 export class OrderModule {}

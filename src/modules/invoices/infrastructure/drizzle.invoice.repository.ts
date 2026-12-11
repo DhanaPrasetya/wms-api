@@ -5,11 +5,20 @@ import * as schema from '../../../database/schema';
 import type {
   InsertInvoiceData,
   InvoiceData,
+  InvoiceDataWithOrderDetails,
   InvoiceRepositoryInterface,
+  UpdateInvoicePaymentStatusAndMethodData,
 } from '../domain/port/invoice.repository.port';
 import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
-import { InvoiceStatusEnum } from '../../../enums/invoices';
-import { eq } from 'drizzle-orm';
+import { eq, and, isNull } from 'drizzle-orm';
+
+interface InvoiceWithOrderRow {
+  invoice: typeof schema.invoices.$inferSelect;
+  order: {
+    id: string;
+    status: string;
+  };
+}
 
 @Injectable()
 export class DrizzleInvoiceRepository implements InvoiceRepositoryInterface {
@@ -32,7 +41,7 @@ export class DrizzleInvoiceRepository implements InvoiceRepositoryInterface {
         order_id: data.order_id,
         recipient: data.recipient,
         total_amount: data.total_amount,
-        status: data.status,
+        payment_status: data.payment_status,
         payment_method: data.payment_method,
         payment_proof: data.payment_proof,
         is_refunded: data.is_refunded,
@@ -46,9 +55,8 @@ export class DrizzleInvoiceRepository implements InvoiceRepositoryInterface {
     }
   }
 
-  public async updateStatusByOrderId(
-    orderId: string,
-    status: InvoiceStatusEnum,
+  public async updatePaymentStatusAndMethodById(
+    data: UpdateInvoicePaymentStatusAndMethodData,
     tx?: DatabaseTransaction,
   ): Promise<void> {
     const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
@@ -56,15 +64,67 @@ export class DrizzleInvoiceRepository implements InvoiceRepositoryInterface {
     const updated: { id: string }[] = await executor
       .update(schema.invoices)
       .set({
-        status: status as typeof schema.invoices.$inferInsert.status,
+        payment_status: data.payment_status,
+        payment_method: data.payment_method,
       })
-      .where(eq(schema.invoices.order_id, orderId))
+      .where(eq(schema.invoices.id, data.id))
       .returning({ id: schema.invoices.id });
 
     if (updated.length === 0) {
-      throw new NotFoundException(
-        `Invoice with order ID ${orderId} not found.`,
-      );
+      throw new NotFoundException(`Invoice with id ${data.id} not found.`);
+    }
+  }
+
+  public async findById(
+    id: string,
+    tx?: DatabaseTransaction,
+  ): Promise<InvoiceDataWithOrderDetails | null> {
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+
+    const rows: InvoiceWithOrderRow[] = await executor
+      .select({
+        invoice: schema.invoices,
+        order: {
+          id: schema.orders.id,
+          status: schema.orders.status,
+        },
+      })
+      .from(schema.invoices)
+      .innerJoin(schema.orders, eq(schema.invoices.order_id, schema.orders.id))
+      .where(and(eq(schema.invoices.id, id), isNull(schema.orders.deleted_at)))
+      .limit(1);
+
+    const row: InvoiceWithOrderRow | undefined = rows[0];
+
+    if (!row) {
+      return null;
+    }
+
+    return {
+      ...row.invoice,
+      order: {
+        id: row.order.id,
+        status: row.order.status,
+      },
+    };
+  }
+
+  public async markInvoiceAsRefundedById(
+    id: string,
+    tx?: DatabaseTransaction,
+  ): Promise<void> {
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+
+    const updated: { id: string }[] = await executor
+      .update(schema.invoices)
+      .set({
+        is_refunded: true,
+      })
+      .where(eq(schema.invoices.id, id))
+      .returning({ id: schema.invoices.id });
+
+    if (updated.length === 0) {
+      throw new NotFoundException(`Invoice with id ${id} not found.`);
     }
   }
 }

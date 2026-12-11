@@ -1,17 +1,35 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { INVOICE_REPOSITORY_PORT } from '../domain/port/invoice.repository.port';
 import type {
   InsertInvoiceData,
+  InvoiceData,
+  InvoiceDataWithOrderDetails,
   InvoiceRepositoryInterface,
+  UpdateInvoicePaymentStatusAndMethodData,
 } from '../domain/port/invoice.repository.port';
-import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
-import { InvoiceStatusEnum } from '../../../enums/invoices';
+import {
+  database,
+  DatabaseTransaction,
+} from '../../../database/config/drizzleConnection';
+import { DATABASE } from '../../../database/database.module';
+import { ActivityLogsService } from '../../activity_logs/application/activity-logs.service';
+import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
+import { PaymentStatusEnum } from '../../../enums/invoices';
+import { OrderStatusEnum } from '../../../enums/orderStatus';
 
 @Injectable()
 export class InvoiceService {
   constructor(
     @Inject(INVOICE_REPOSITORY_PORT)
     private readonly repository: InvoiceRepositoryInterface,
+    @Inject(DATABASE)
+    private readonly db: typeof database,
+    private readonly activityLogsService: ActivityLogsService,
   ) {}
 
   index() {
@@ -25,11 +43,92 @@ export class InvoiceService {
     return this.repository.insert(data, tx);
   }
 
-  public async updateInvoiceStatusByOrderId(
-    orderId: string,
-    status: InvoiceStatusEnum,
-    tx?: DatabaseTransaction,
+  public async changeCustomerInvoicePaymentStatusAndMethod(
+    data: UpdateInvoicePaymentStatusAndMethodData,
+    userId: string,
   ): Promise<void> {
-    return this.repository.updateStatusByOrderId(orderId, status, tx);
+    await this.db.transaction(
+      async (tx) => {
+        const invoiceData: InvoiceData | null = await this.repository.findById(
+          data.id,
+          tx,
+        );
+
+        if (!invoiceData) {
+          throw new NotFoundException(`Invoice with ID ${data.id} not found.`);
+        }
+
+        if (invoiceData.payment_status === PaymentStatusEnum.PAID) {
+          throw new UnprocessableEntityException(
+            'Cannot change payment status and method for an invoice that is already marked as PAID.',
+          );
+        }
+
+        await this.repository.updatePaymentStatusAndMethodById(data, tx);
+
+        await this.activityLogsService.createLog({
+          userId,
+          aiAgent: false,
+          operation: ActivityLogsOperationEnum.UPDATE,
+          description: `User changed payment status and method for invoice with order ID ${data.id} to ${data.payment_status} and ${data.payment_method}`,
+          tx,
+        });
+      },
+      {
+        isolationLevel: 'repeatable read',
+      },
+    );
+  }
+
+  public async refundCustomerInvoice(
+    data: { id: string; is_refunded: boolean },
+    userId: string,
+  ): Promise<void> {
+    await this.db.transaction(
+      async (tx) => {
+        const invoiceData: InvoiceDataWithOrderDetails | null =
+          await this.repository.findById(data.id, tx);
+
+        if (!invoiceData) {
+          throw new NotFoundException(`Invoice with ID ${data.id} not found.`);
+        }
+
+        if (invoiceData.is_refunded) {
+          throw new UnprocessableEntityException(
+            'Cannot refund an invoice that is already marked as refunded.',
+          );
+        }
+
+        if (
+          // forbid refunding an invoice if the order is COMPLETED or DELIVERED
+          invoiceData.order.status === OrderStatusEnum.COMPLETED ||
+          invoiceData.order.status === OrderStatusEnum.DELIVERED
+        ) {
+          throw new UnprocessableEntityException(
+            'Cannot refund an invoice for an order that is already marked as COMPLETED and DELIVERED.',
+          );
+        }
+
+        if (invoiceData.order.status !== OrderStatusEnum.CANCELLED) {
+          // forbid refunding an invoice if the order is not CANCELLED
+          throw new UnprocessableEntityException(
+            'Cannot refund an invoice for an order that is not marked as CANCELLED.',
+          );
+        }
+
+        await this.repository.markInvoiceAsRefundedById(data.id, tx);
+
+        await this.activityLogsService.createLog({
+          userId,
+          aiAgent: false,
+          operation: ActivityLogsOperationEnum.UPDATE,
+          description: `User refunded invoice with order ID ${data.id}`,
+          tx,
+        });
+      },
+      {
+        isolationLevel: 'repeatable read',
+      },
+    );
   }
 }

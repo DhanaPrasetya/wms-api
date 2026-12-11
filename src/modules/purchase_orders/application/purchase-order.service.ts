@@ -32,6 +32,8 @@ import { InventoryStocksService } from '../../inventory_stocks/application/inven
 import { WarehouseLocationsService } from '../../warehouse_locations/application/warehouse-locations.service';
 import { WarehouseLocationData } from '../../warehouse_locations/domain/port/warehouse-locations.repository.port';
 import { UomData } from '../../uom_metrics/domain/port/uom.repository.port';
+import { StockMovementsService } from '../../stock_movements/application/stock-movements.service';
+import { StockMovementTypeEnum } from '../../../enums/stockMovement';
 
 export type RequestPurchaseOrderData = {
   title: string;
@@ -68,6 +70,7 @@ export default class PurchaseOrderService {
     private readonly inventoryBatchesService: InventoryBatchesService,
     private readonly inventoryStocksService: InventoryStocksService,
     private readonly warehouseLocationsService: WarehouseLocationsService,
+    private readonly StockMovementsService: StockMovementsService,
   ) {}
 
   public async createPurchaseOrder(
@@ -270,6 +273,42 @@ export default class PurchaseOrderService {
               quantity_on_hand:
                 receivedProduct.received_quantity * uomData.multiplier,
               reserved_quantity: 0,
+            };
+          }),
+          tx,
+        );
+
+        // Insert stock movements for each received batch
+        await this.StockMovementsService.batchInsert(
+          inventoryBatches.map((batch) => {
+            const receivedProduct:
+              ValidatePurchaseOrderItemsData['products'][0] | undefined =
+              receivedProducts.find(
+                (product) => product.product_id === batch.product_id,
+              );
+
+            if (!receivedProduct) {
+              throw new Error(
+                `No received product found for inventory batch ${batch.id}`,
+              );
+            }
+
+            const uomData: UomData | undefined = uomsById.get(
+              receivedProduct.uom_id,
+            );
+
+            if (!uomData) {
+              throw new BadRequestException(
+                `UOM ${receivedProduct.uom_id} does not exist or is inactive`,
+              );
+            }
+
+            return {
+              batch_id: batch.id,
+              from_location_id: null,
+              to_location_id: defaultDockLocationData.id,
+              quantity: receivedProduct.received_quantity * uomData.multiplier,
+              movement_type: StockMovementTypeEnum.RECEIVE,
             };
           }),
           tx,

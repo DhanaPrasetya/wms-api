@@ -23,7 +23,7 @@ export const invoices = pgTable(
       precision: 12,
       scale: 2,
     }).notNull(),
-    status: varchar('status', { length: 30 }).notNull(),
+    payment_status: varchar('payment_status', { length: 30 }).notNull(),
     payment_method: varchar('payment_method', { length: 30 }).notNull(),
     payment_proof: varchar('payment_proof', { length: 255 }),
     deadline: date('deadline').notNull(),

@@ -17,7 +17,7 @@ export class OrderController {
   @Auth(UserRolesEnum.PURCHASING)
   @StandardResponse()
   @Post()
-  async createPurchaseOrder(
+  async insertCustomerOrder(
     @Body() body: RequestCustomerOrderApprovalDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
@@ -27,10 +27,22 @@ export class OrderController {
   @Auth(UserRolesEnum.PURCHASING)
   @StandardResponse()
   @Delete(':order_number')
-  async cancelPurchaseOrder(
+  async cancelCustomerOrder(
     @Param() param: OrderNumberParamDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
     await this.orderService.cancelCustomerOrder(param.order_number, user.id);
   }
+
+  // deduct stock from reserved_quantity when goods leaving the warehouse
+
+  //   @Auth(UserRolesEnum.INVENTORY)
+  // @StandardResponse()
+  // @Patch('/process/:order_number')
+  // async processCustomerOrder(
+  //   @Body() body: ProcessCustomerOrderDto,
+  //   @CurrentUser() user: AuthenticatedUser,
+  // ) {
+  //   await this.orderService.;
+  // }
 }

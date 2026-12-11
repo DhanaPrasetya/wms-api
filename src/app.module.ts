@@ -18,6 +18,7 @@ import { InventoryBatchesModule } from './modules/inventory_batches/infrastructu
 import { InventoryStocksModule } from './modules/inventory_stocks/infrastructure/inventory-stocks.module';
 import { OrderModule } from './modules/orders/infrastructure/order.module';
 import { OrderedItemsModule } from './modules/ordered_items/infrastructure/ordered-items.module';
+import { StockMovementsModule } from './modules/stock_movements/infrastructure/stock-movements.module';
 
 @Module({
   providers: [
@@ -40,6 +41,7 @@ import { OrderedItemsModule } from './modules/ordered_items/infrastructure/order
     InventoryStocksModule,
     OrderModule,
     OrderedItemsModule,
+    StockMovementsModule,
   ],
 })
 export class AppModule implements NestModule {

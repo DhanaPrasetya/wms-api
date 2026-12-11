@@ -16,14 +16,14 @@ export const stockMovements = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     batch_id: uuid('batch_id')
-      .notNull()
-      .references(() => inventoryBatches.id),
-    from_location_id: uuid('from_location_id')
-      .references(() => warehouseLocations.id)
+      .references(() => inventoryBatches.id)
       .notNull(),
-    to_location_id: uuid('to_location_id')
-      .references(() => warehouseLocations.id)
-      .notNull(),
+    from_location_id: uuid('from_location_id').references(
+      () => warehouseLocations.id,
+    ),
+    to_location_id: uuid('to_location_id').references(
+      () => warehouseLocations.id,
+    ),
     quantity: integer('quantity').notNull(),
     movement_type: varchar('movement_type', { length: 50 }).notNull(),
     created_at: timestamp('created_at', { withTimezone: true })

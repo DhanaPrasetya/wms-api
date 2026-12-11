@@ -7,6 +7,8 @@ import {
   Res,
   ForbiddenException,
 } from '@nestjs/common';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { Request, Response } from 'express';
 import type OidcProvider from 'oidc-provider';
 import type { Interaction } from 'oidc-provider';
@@ -18,13 +20,18 @@ interface ConsentPromptDetails {
   missingResourceScopes?: Record<string, string[]>;
 }
 
-// const escapeHtml = (s: string): string =>
-//   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const escapeHtml = (s: string): string =>
+  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 type OidcGrant = InstanceType<OidcProvider['Grant']>;
 
 @Controller('interaction')
 export class InteractionController {
+  private readonly interactionPage = readFile(
+    join(__dirname, 'interaction.html'),
+    'utf8',
+  );
+
   constructor(
     @Inject(OIDC_PROVIDER) private readonly provider: OidcProvider,
     private readonly settingService: SettingService,
@@ -46,17 +53,26 @@ export class InteractionController {
       req,
       res,
     );
-    // const clientId: string = escapeHtml(String(params.client_id));
-
-    const html: string =
-      prompt.name === 'login'
-        ? `<form method="post" action="/interaction/${uid}/google">
-             <button>Sign in with Google</button>
-           </form>`
-        : `<form method="post" action="/interaction/${uid}/confirm">
-             <p>Connecting to <b>${process.env.MCP_RESOURCE}</b> MCP server?</p>
-             <button>Allow</button>
-           </form>`;
+    const isLoginPrompt: boolean = prompt.name === 'login';
+    const html: string = (await this.interactionPage)
+      .replace(
+        '{{ACTION}}',
+        `/interaction/${encodeURIComponent(uid)}/${
+          isLoginPrompt ? 'google' : 'confirm'
+        }`,
+      )
+      .replace(
+        '{{CONTENT}}',
+        isLoginPrompt
+          ? ''
+          : `<p>Connecting to <b>${escapeHtml(
+              String(process.env.MCP_RESOURCE),
+            )}</b> MCP server?</p>`,
+      )
+      .replace(
+        '{{BUTTON_LABEL}}',
+        isLoginPrompt ? 'Sign in with Google' : 'Allow',
+      );
 
     res.type('html').send(html);
   }

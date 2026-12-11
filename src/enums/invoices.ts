@@ -3,8 +3,7 @@ export enum PaymentMethodEnum {
   BANK_TRANSFER = 'BANK_TRANSFER',
 }
 
-export enum InvoiceStatusEnum {
+export enum PaymentStatusEnum {
   PENDING = 'PENDING',
   PAID = 'PAID',
-  CANCELLED = 'CANCELLED',
 }

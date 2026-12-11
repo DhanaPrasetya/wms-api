@@ -24,7 +24,9 @@ export const inventoryStocks = pgTable(
       .references(() => inventoryBatches.id),
     quantity_on_hand: integer('quantity_on_hand').notNull().default(0),
     reserved_quantity: integer('reserved_quantity').notNull().default(0),
-    created_at: timestamp('created_at', { withTimezone: true }).defaultNow(),
+    created_at: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
     updated_at: timestamp('updated_at', { withTimezone: true }),
   },
   (table) => [

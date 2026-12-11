@@ -48,20 +48,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
 
-    // const isValidContext: boolean | string[] =
-    //   await this.settingsService.isValidContextAccess(req.ip!);
+    const isValidContext: boolean | string[] =
+      await this.settingsService.isValidContextAccess(req.ip!);
 
-    // if (typeof isValidContext === 'object' && Array.isArray(isValidContext)) {
-    //   // Check if isValidContext is an array of strings
-    //   if (payload.role !== UserRolesEnum.ROOT_ADMIN) {
-    //     // Only allow ROOT_ADMIN to bypass work context access restrictions
-    //     throw new ForbiddenException(isValidContext);
-    //   }
-    //   if (isValidContext.includes(ContextAccessError.FORBIDDEN_NETWORK)) {
-    //     // If the error is related to network access, throw ForbiddenException regardless of role
-    //     throw new ForbiddenException(isValidContext);
-    //   }
-    // }
+    if (typeof isValidContext === 'object' && Array.isArray(isValidContext)) {
+      // Check if isValidContext is an array of strings
+      if (payload.role !== UserRolesEnum.ROOT_ADMIN) {
+        // Only allow ROOT_ADMIN to bypass work context access restrictions
+        throw new ForbiddenException(isValidContext);
+      }
+      if (isValidContext.includes(ContextAccessError.FORBIDDEN_NETWORK)) {
+        // If the error is related to network access, throw ForbiddenException regardless of role
+        throw new ForbiddenException(isValidContext);
+      }
+    }
 
     const blacklistedToken: string | null | object =
       await this.cacheService.get(`blacklist:${payload.jti}`);

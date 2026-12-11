@@ -4,15 +4,6 @@ export const INVENTORY_STOCKS_REPOSITORY_PORT: unique symbol = Symbol(
   'INVENTORY_STOCKS_REPOSITORY_PORT',
 );
 
-export interface InventoryStockData {
-  location_id: string;
-  batch_id: string;
-  quantity_on_hand: number;
-  reserved_quantity: number;
-  created_at: Date;
-  updated_at: Date;
-}
-
 export interface InventoryStockInsertParams {
   location_id: string;
   batch_id: string;
@@ -20,8 +11,22 @@ export interface InventoryStockInsertParams {
   reserved_quantity: number;
 }
 
+export interface InventoryStockData extends InventoryStockInsertParams {
+  id: string;
+  created_at: Date;
+  updated_at: Date | null;
+}
+
 export interface InventoryStockIncrementParams {
   id: string;
+  quantity_on_hand?: number;
+  reserved_quantity?: number;
+}
+
+export interface InventoryStockBatchUpdateParams {
+  id: string;
+  location_id?: string;
+  batch_id?: string;
   quantity_on_hand?: number;
   reserved_quantity?: number;
 }
@@ -36,4 +41,12 @@ export interface InventoryStocksRepositoryInterface {
     data: InventoryStockIncrementParams[],
     tx?: DatabaseTransaction,
   ): Promise<void>;
+  batchFetchByIds(
+    ids: string[],
+    tx?: DatabaseTransaction,
+  ): Promise<InventoryStockData[]>;
+  batchUpdate(
+    data: InventoryStockBatchUpdateParams[],
+    tx?: DatabaseTransaction,
+  ): Promise<InventoryStockData[]>;
 }

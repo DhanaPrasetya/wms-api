@@ -10,6 +10,7 @@ import { UomModule } from '../../uom_metrics/infrastructure/uom.module';
 import { InventoryStocksModule } from '../../inventory_stocks/infrastructure/inventory-stocks.module';
 import { InventoryBatchesModule } from '../../inventory_batches/infrastructure/inventory-batches.module';
 import { WarehouseLocationsModule } from '../../warehouse_locations/infrastructure/warehouse-locations.module';
+import { StockMovementsModule } from '../../stock_movements/infrastructure/stock-movements.module';
 
 @Module({
   controllers: [PurchaseOrderController],
@@ -28,6 +29,7 @@ import { WarehouseLocationsModule } from '../../warehouse_locations/infrastructu
     InventoryBatchesModule,
     InventoryStocksModule,
     WarehouseLocationsModule,
+    StockMovementsModule,
   ],
   exports: [PurchaseOrderService],
 })
