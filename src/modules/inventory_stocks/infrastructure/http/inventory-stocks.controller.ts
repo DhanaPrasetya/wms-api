@@ -14,9 +14,10 @@ import {
 } from '../../../../common/decorators/auth.decorators';
 import { StandardResponse } from '../../../../common/decorators/standard-response.decorators';
 import type { AuthenticatedUser } from '../../../../common/decorators/auth.decorators';
-import { InventoryStockUnpackDto } from './dto/inventory-stock-unpack.dto';
+import { UnpackInventoryStockDto } from './dto/unpack-inventory-stock.dto';
 import { MoveInventoryStockDto } from './dto/move-inventory-stock.dto';
-import { InventoryStockMergeDto } from './dto/inventory-stock-merge.dto';
+import { MergeInventoryStockDto } from './dto/merge-inventory-stock.dto';
+import { TransferInventoryStockDto } from './dto/transfer-inventory-stock.dto';
 
 @Controller('inventory-stocks')
 export class InventoryStocksController {
@@ -28,25 +29,37 @@ export class InventoryStocksController {
   @StandardResponse()
   @Patch(':id/merge')
   async mergeStockWithTheSameBatchIdIntoTargetedId(
-    @Body() body: InventoryStockMergeDto,
+    @Body(new ParseArrayPipe({ items: MergeInventoryStockDto }))
+    body: MergeInventoryStockDto[],
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.inventoryStocksService.mergeStockData(
-      body.inventory_stock_id,
-      id,
-      user.id,
-    );
+    await this.inventoryStocksService.mergeInventoryStock(body, id, user.id);
   }
 
   @Auth(UserRolesEnum.INVENTORY)
   @StandardResponse()
   @Patch(':id/unpack')
   async unpackInventoryStock(
-    @Body(new ParseArrayPipe({ items: InventoryStockUnpackDto }))
-    body: InventoryStockUnpackDto[],
+    @Body(new ParseArrayPipe({ items: UnpackInventoryStockDto }))
+    body: UnpackInventoryStockDto[],
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() user: AuthenticatedUser,
-  ) {}
+  ) {
+    await this.inventoryStocksService.unpackInventoryStock(body, id, user.id);
+  }
+
+  @Auth(UserRolesEnum.INVENTORY)
+  @StandardResponse()
+  @Patch(':id/transfer')
+  async transferInventoryStock(
+    @Body(new ParseArrayPipe({ items: TransferInventoryStockDto }))
+    body: TransferInventoryStockDto[],
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.inventoryStocksService.transferInventoryStock(body, id, user.id);
+  }
 
   @Auth(UserRolesEnum.INVENTORY)
   @StandardResponse()
@@ -55,5 +68,7 @@ export class InventoryStocksController {
     @Body(new ParseArrayPipe({ items: MoveInventoryStockDto }))
     body: MoveInventoryStockDto[],
     @CurrentUser() user: AuthenticatedUser,
-  ) {}
+  ) {
+    await this.inventoryStocksService.moveInventoryStock(body, user.id);
+  }
 }

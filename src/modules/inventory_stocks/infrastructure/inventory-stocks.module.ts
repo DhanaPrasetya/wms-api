@@ -3,6 +3,7 @@ import { INVENTORY_STOCKS_REPOSITORY_PORT } from '../domain/port/inventory-stock
 import { InventoryStocksService } from '../application/inventory-stocks.service';
 import { DrizzleInventoryStocksRepository } from './drizzle.inventory-stocks.repository';
 import { InventoryStocksController } from './http/inventory-stocks.controller';
+import { StockMovementsModule } from '../../stock_movements/infrastructure/stock-movements.module';
 
 @Module({
   controllers: [InventoryStocksController],
@@ -14,5 +15,6 @@ import { InventoryStocksController } from './http/inventory-stocks.controller';
     },
   ],
   exports: [InventoryStocksService],
+  imports: [StockMovementsModule],
 })
 export class InventoryStocksModule {}

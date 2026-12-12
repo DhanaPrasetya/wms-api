@@ -99,6 +99,12 @@ export class InvoiceService {
           );
         }
 
+        if (invoiceData.payment_status === PaymentStatusEnum.PENDING) {
+          throw new UnprocessableEntityException(
+            'Cannot refund an invoice that is still marked as PENDING.',
+          );
+        }
+
         if (
           // forbid refunding an invoice if the order is COMPLETED or DELIVERED
           invoiceData.order.status === OrderStatusEnum.COMPLETED ||

@@ -1,12 +1,11 @@
-import { IsUUID, Max, MaxLength, Min, IsInt } from 'class-validator';
+import { IsUUID, MaxLength } from 'class-validator';
 
 export class MoveInventoryStockDto {
   @IsUUID(4, { message: 'Invalid UUID format for inventory stock ID' })
   @MaxLength(255, { message: 'Title cannot exceed 255 characters' })
-  location_id!: string;
+  inventory_stock_id!: string;
 
-  @IsInt({ message: 'Quantity on hand must be an integer' })
-  @Min(1, { message: 'Quantity on hand must be at least 1' })
-  @Max(1000000, { message: 'Quantity on hand cannot exceed 1,000,000' })
-  quantity_on_hand!: number;
+  @IsUUID(4, { message: 'Invalid UUID format for inventory stock ID' })
+  @MaxLength(255, { message: 'Title cannot exceed 255 characters' })
+  to_location_id!: string;
 }

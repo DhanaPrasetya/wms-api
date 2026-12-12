@@ -3,7 +3,7 @@ import { IsBoolean } from 'class-validator';
 
 export class RefundPaymentDto {
   @Transform(({ obj, key }) => {
-    const rawValue: string | boolean | number = obj[key]; // 👈 Reads raw multipart string before implicit conversion
+    const rawValue: string | boolean | number = obj[key]; //
 
     if (
       rawValue === true ||

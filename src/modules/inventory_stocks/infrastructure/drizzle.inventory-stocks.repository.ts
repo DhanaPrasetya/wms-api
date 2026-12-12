@@ -47,9 +47,9 @@ export class DrizzleInventoryStocksRepository implements InventoryStocksReposito
       if (isDatabaseError(error)) {
         const errorCode: string | undefined = error.code || error.cause?.code;
 
-        if (errorCode === '23503 ') {
+        if (errorCode === '23503') {
           throw new UnprocessableEntityException(
-            'One or more location id or product id do not exist in the system.',
+            'One or more location id or batch id do not exist in the system.',
           );
         }
       }
@@ -274,6 +274,12 @@ export class DrizzleInventoryStocksRepository implements InventoryStocksReposito
         if (errorCode === '23503') {
           throw new UnprocessableEntityException(
             'One or more location_id or batch_id values do not exist in the system.',
+          );
+        }
+
+        if (errorCode === '23505') {
+          throw new UnprocessableEntityException(
+            'The same batch_id cannot be assigned to the same location_id for multiple inventory stocks.',
           );
         }
       }

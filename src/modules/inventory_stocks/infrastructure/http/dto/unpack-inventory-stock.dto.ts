@@ -1,11 +1,19 @@
-import { IsUUID, Max, MaxLength, Min, IsInt } from 'class-validator';
+import {
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  IsInt,
+  IsPositive,
+} from 'class-validator';
 
-export class InventoryStockUnpackDto {
+export class UnpackInventoryStockDto {
   @IsUUID(4, { message: 'Invalid UUID format for inventory stock ID' })
   @MaxLength(255, { message: 'Title cannot exceed 255 characters' })
   location_id!: string;
 
   @IsInt({ message: 'Quantity on hand must be an integer' })
+  @IsPositive({ message: 'Quantity on hand must be a positive integer' })
   @Min(1, { message: 'Quantity on hand must be at least 1' })
   @Max(1000000, { message: 'Quantity on hand cannot exceed 1,000,000' })
   quantity_on_hand!: number;
