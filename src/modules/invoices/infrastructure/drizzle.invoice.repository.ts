@@ -111,6 +111,7 @@ export class DrizzleInvoiceRepository implements InvoiceRepositoryInterface {
 
   public async markInvoiceAsRefundedById(
     id: string,
+    refundProof: string,
     tx?: DatabaseTransaction,
   ): Promise<void> {
     const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
@@ -119,6 +120,7 @@ export class DrizzleInvoiceRepository implements InvoiceRepositoryInterface {
       .update(schema.invoices)
       .set({
         is_refunded: true,
+        refund_proof: refundProof,
       })
       .where(eq(schema.invoices.id, id))
       .returning({ id: schema.invoices.id });

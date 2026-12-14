@@ -50,6 +50,7 @@ export interface InvoiceRepositoryInterface {
   ): Promise<InvoiceDataWithOrderDetails | null>;
   markInvoiceAsRefundedById(
     id: string,
+    refundProof: string,
     tx?: DatabaseTransaction,
   ): Promise<void>;
 }

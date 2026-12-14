@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean } from 'class-validator';
+import { IsBoolean, IsString, Max } from 'class-validator';
 
 export class RefundPaymentDto {
   @Transform(({ obj, key }) => {
@@ -25,4 +25,8 @@ export class RefundPaymentDto {
   })
   @IsBoolean({ message: 'is_refunded must be a boolean value' })
   is_refunded!: boolean;
+
+  @IsString({ message: 'proof_object_key must be a string' })
+  @Max(100, { message: 'proof_object_key must not exceed 100 characters' })
+  proof_object_key: string;
 }

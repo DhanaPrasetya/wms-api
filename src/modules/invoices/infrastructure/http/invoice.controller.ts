@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Patch,
-  Param,
-  ParseUUIDPipe,
-  UseInterceptors,
-} from '@nestjs/common';
+import { Body, Controller, Patch, Param, ParseUUIDPipe } from '@nestjs/common';
 import { InvoiceService } from '../../application/invoice.service';
 import {
   Auth,
@@ -16,7 +9,6 @@ import { UserRolesEnum } from '../../../../enums/userRoles';
 import { StandardResponse } from '../../../../common/decorators/standard-response.decorators';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
 import { RefundPaymentDto } from './dto/refund-payment.dto';
-import { NoFilesInterceptor } from '@nestjs/platform-express';
 
 @Controller('invoices')
 export class InvoiceController {
@@ -24,7 +16,6 @@ export class InvoiceController {
 
   @Auth({ allowedRoles: [UserRolesEnum.ACCOUNTANT] })
   @StandardResponse()
-  @UseInterceptors(NoFilesInterceptor()) // for multipart/form-data requests
   @Patch(':id')
   async changeCustomerInvoicePaymentStatusAndMethod(
     @Body() body: UpdatePaymentDto,
@@ -41,9 +32,8 @@ export class InvoiceController {
     );
   }
 
-  @Auth({ allowedRoles: [UserRolesEnum.ACCOUNTANT] })
+  @Auth({ allowedRoles: [UserRolesEnum.ACCOUNTANT], isAnMcpTool: true })
   @StandardResponse()
-  @UseInterceptors(NoFilesInterceptor())
   @Patch(':id/refund')
   async refundCustomerInvoice(
     @Body() body: RefundPaymentDto,
@@ -54,8 +44,10 @@ export class InvoiceController {
       {
         id: id,
         is_refunded: body.is_refunded,
+        proof_object_key: body.proof_object_key,
       },
       user.id,
+      user.ai_agent,
     );
   }
 }

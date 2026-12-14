@@ -21,6 +21,15 @@ import { ActivityLogsService } from '../../activity_logs/application/activity-lo
 import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation';
 import { PaymentStatusEnum } from '../../../enums/invoices';
 import { OrderStatusEnum } from '../../../enums/orderStatus';
+import { OBJECT_STORAGE_PORT } from '../../../object_storage/object.storage.port';
+import type { ObjectStorageInterface } from '../../../object_storage/object.storage.port';
+import { ContentTypeEnum } from '../../../enums/contentType';
+
+interface RefundInvoiceDataParam {
+  id: string;
+  is_refunded: boolean;
+  proof_object_key: string;
+}
 
 @Injectable()
 export class InvoiceService {
@@ -30,6 +39,8 @@ export class InvoiceService {
     @Inject(DATABASE)
     private readonly db: typeof database,
     private readonly activityLogsService: ActivityLogsService,
+    @Inject(OBJECT_STORAGE_PORT)
+    private readonly objectStorage: ObjectStorageInterface,
   ) {}
 
   index() {
@@ -81,60 +92,99 @@ export class InvoiceService {
   }
 
   public async refundCustomerInvoice(
-    data: { id: string; is_refunded: boolean },
+    data: RefundInvoiceDataParam,
     userId: string,
+    aiAgentFlag: boolean,
   ): Promise<void> {
-    await this.db.transaction(
-      async (tx) => {
-        const invoiceData: InvoiceDataWithOrderDetails | null =
-          await this.repository.findById(data.id, tx);
+    let newObjectKey: string = '';
 
-        if (!invoiceData) {
-          throw new NotFoundException(`Invoice with ID ${data.id} not found.`);
-        }
-
-        if (invoiceData.is_refunded) {
-          throw new UnprocessableEntityException(
-            'Cannot refund an invoice that is already marked as refunded.',
-          );
-        }
-
-        if (invoiceData.payment_status === PaymentStatusEnum.PENDING) {
-          throw new UnprocessableEntityException(
-            'Cannot refund an invoice that is still marked as PENDING.',
-          );
-        }
-
-        if (
-          // forbid refunding an invoice if the order is COMPLETED or DELIVERED
-          invoiceData.order.status === OrderStatusEnum.COMPLETED ||
-          invoiceData.order.status === OrderStatusEnum.DELIVERED
-        ) {
-          throw new UnprocessableEntityException(
-            'Cannot refund an invoice for an order that is already marked as COMPLETED and DELIVERED.',
-          );
-        }
-
-        if (invoiceData.order.status !== OrderStatusEnum.CANCELLED) {
-          // forbid refunding an invoice if the order is not CANCELLED
-          throw new UnprocessableEntityException(
-            'Cannot refund an invoice for an order that is not marked as CANCELLED.',
-          );
-        }
-
-        await this.repository.markInvoiceAsRefundedById(data.id, tx);
-
-        await this.activityLogsService.createLog({
-          userId,
-          aiAgent: false,
-          operation: ActivityLogsOperationEnum.UPDATE,
-          description: `User refunded invoice with order ID ${data.id}`,
-          tx,
+    try {
+      const isValidProofObject: boolean | string[] =
+        await this.objectStorage.isObjectValid({
+          key: data.proof_object_key,
+          allowedContentType: [
+            ContentTypeEnum.JPEG,
+            ContentTypeEnum.PNG,
+            ContentTypeEnum.JPEG,
+          ],
+          maxFileSizeInMegaBytes: 5,
         });
-      },
-      {
-        isolationLevel: 'repeatable read',
-      },
-    );
+
+      if (typeof isValidProofObject !== 'boolean') {
+        // If it's not a boolean, it means there are validation errors
+        throw new UnprocessableEntityException(
+          `Invalid proof object: ${isValidProofObject}`,
+        );
+      }
+
+      newObjectKey = `invoices/refunds_proof/${data.id}`;
+
+      await this.objectStorage.processObject({
+        oldKey: data.proof_object_key,
+        newKey: newObjectKey,
+      });
+
+      await this.db.transaction(
+        async (tx) => {
+          const invoiceData: InvoiceDataWithOrderDetails | null =
+            await this.repository.findById(data.id, tx);
+
+          if (!invoiceData) {
+            throw new NotFoundException(
+              `Invoice with ID ${data.id} not found.`,
+            );
+          }
+
+          if (invoiceData.is_refunded) {
+            throw new UnprocessableEntityException(
+              'Cannot refund an invoice that is already marked as refunded.',
+            );
+          }
+
+          if (invoiceData.payment_status === PaymentStatusEnum.PENDING) {
+            throw new UnprocessableEntityException(
+              'Cannot refund an invoice that is still marked as PENDING.',
+            );
+          }
+
+          if (
+            // forbid refunding an invoice if the order is COMPLETED or DELIVERED
+            invoiceData.order.status === OrderStatusEnum.COMPLETED ||
+            invoiceData.order.status === OrderStatusEnum.DELIVERED
+          ) {
+            throw new UnprocessableEntityException(
+              'Cannot refund an invoice for an order that is already marked as COMPLETED and DELIVERED.',
+            );
+          }
+
+          if (invoiceData.order.status !== OrderStatusEnum.CANCELLED) {
+            // forbid refunding an invoice if the order is not CANCELLED
+            throw new UnprocessableEntityException(
+              'Cannot refund an invoice for an order that is not marked as CANCELLED.',
+            );
+          }
+
+          await this.repository.markInvoiceAsRefundedById(
+            data.id,
+            newObjectKey,
+            tx,
+          );
+
+          await this.activityLogsService.createLog({
+            userId,
+            aiAgent: aiAgentFlag,
+            operation: ActivityLogsOperationEnum.UPDATE,
+            description: `User refunded invoice with order ID ${data.id}`,
+            tx,
+          });
+        },
+        {
+          isolationLevel: 'repeatable read',
+        },
+      );
+    } catch (error: unknown) {
+      void error;
+      await this.objectStorage.deleteObject(newObjectKey);
+    }
   }
 }
