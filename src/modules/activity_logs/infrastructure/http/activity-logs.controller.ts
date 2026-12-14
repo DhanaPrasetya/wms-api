@@ -9,7 +9,7 @@ import { IndexDto } from './dto/index.dto';
 export class ActivityLogsController {
   constructor(private readonly activityLogsService: ActivityLogsService) {}
 
-  @Auth(UserRolesEnum.ROOT_ADMIN)
+  @Auth({ allowedRoles: [UserRolesEnum.ROOT_ADMIN] })
   @StandardResponse()
   @Get()
   async getProducts(@Query() query: IndexDto) {

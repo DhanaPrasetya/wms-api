@@ -22,7 +22,7 @@ import { NoFilesInterceptor } from '@nestjs/platform-express';
 export class InvoiceController {
   constructor(private readonly invoiceService: InvoiceService) {}
 
-  @Auth(UserRolesEnum.ACCOUNTANT)
+  @Auth({ allowedRoles: [UserRolesEnum.ACCOUNTANT] })
   @StandardResponse()
   @UseInterceptors(NoFilesInterceptor()) // for multipart/form-data requests
   @Patch(':id')
@@ -41,12 +41,12 @@ export class InvoiceController {
     );
   }
 
-  @Auth(UserRolesEnum.ACCOUNTANT)
+  @Auth({ allowedRoles: [UserRolesEnum.ACCOUNTANT] })
   @StandardResponse()
   @UseInterceptors(NoFilesInterceptor())
   @Patch(':id/refund')
   async refundCustomerInvoice(
-    @Body() body: RefundPaymentDto, // bugged
+    @Body() body: RefundPaymentDto,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {

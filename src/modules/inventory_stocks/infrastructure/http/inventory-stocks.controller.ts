@@ -25,7 +25,7 @@ export class InventoryStocksController {
     private readonly inventoryStocksService: InventoryStocksService,
   ) {}
 
-  @Auth(UserRolesEnum.INVENTORY)
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
   @StandardResponse()
   @Patch(':id/merge')
   async mergeStockWithTheSameBatchIdIntoTargetedId(
@@ -37,7 +37,7 @@ export class InventoryStocksController {
     await this.inventoryStocksService.mergeInventoryStock(body, id, user.id);
   }
 
-  @Auth(UserRolesEnum.INVENTORY)
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
   @StandardResponse()
   @Patch(':id/unpack')
   async unpackInventoryStock(
@@ -49,7 +49,7 @@ export class InventoryStocksController {
     await this.inventoryStocksService.unpackInventoryStock(body, id, user.id);
   }
 
-  @Auth(UserRolesEnum.INVENTORY)
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
   @StandardResponse()
   @Patch(':id/transfer')
   async transferInventoryStock(
@@ -61,7 +61,7 @@ export class InventoryStocksController {
     await this.inventoryStocksService.transferInventoryStock(body, id, user.id);
   }
 
-  @Auth(UserRolesEnum.INVENTORY)
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
   @StandardResponse()
   @Patch('move')
   async moveInventoryStock(

@@ -13,7 +13,7 @@ import { UserRolesEnum } from '../../enums/userRoles';
 export class SettingsController {
   constructor(private readonly settingService: SettingService) {}
 
-  @Auth(UserRolesEnum.ROOT_ADMIN)
+  @Auth({ allowedRoles: [UserRolesEnum.ROOT_ADMIN] })
   @StandardResponse()
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -26,7 +26,7 @@ export class SettingsController {
     return settings;
   }
 
-  @Auth(UserRolesEnum.ROOT_ADMIN)
+  @Auth({ allowedRoles: [UserRolesEnum.ROOT_ADMIN] })
   @StandardResponse()
   @Patch()
   @HttpCode(HttpStatus.OK)

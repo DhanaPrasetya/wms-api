@@ -8,6 +8,10 @@ async function bootstrap() {
   const app: NestExpressApplication =
     await NestFactory.create<NestExpressApplication>(AppModule);
 
+  if (!process.env.MCP_SERVER_IP) {
+    throw new Error('MCP_SERVER_IP is not set in environment variables');
+  }
+
   if (process.env.ENVIRONMENT === 'dev') {
     app.set('trust proxy', 1); // Enable cuz its behind single reverse proxy
   }

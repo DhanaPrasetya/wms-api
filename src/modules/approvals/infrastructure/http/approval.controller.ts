@@ -20,7 +20,9 @@ import { UserRolesEnum } from '../../../../enums/userRoles';
 export default class ApprovalsController {
   constructor(private readonly approvalService: ApprovalService) {}
 
-  @Auth(UserRolesEnum.MANAGER, UserRolesEnum.ACCOUNTANT)
+  @Auth({
+    allowedRoles: [UserRolesEnum.MANAGER, UserRolesEnum.ACCOUNTANT],
+  })
   @StandardResponse()
   @Get()
   async getApprovals(

@@ -8,6 +8,10 @@ import { JwtAuthGuard } from '../../modules/auth/infrastructure/passport/jwt-aut
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorators';
 import { UserThrottlerGuard } from '../guards/user-throttler.guard';
+import {
+  IsAnMcpTool,
+  IsAnMcpToolGuard,
+} from '../guards/is-an-mcp-tool.guard';
 
 export interface AuthenticatedUser {
   id: string;
@@ -23,6 +27,11 @@ interface AuthenticatedRequest {
   user?: AuthenticatedUser;
 }
 
+interface AuthOptions {
+  allowedRoles?: string[];
+  isAnMcpTool?: boolean;
+}
+
 export const CurrentUser: ReturnType<typeof createParamDecorator> =
   createParamDecorator((data: unknown, context: ExecutionContext) => {
     const request: AuthenticatedRequest = context
@@ -34,9 +43,18 @@ export const CurrentUser: ReturnType<typeof createParamDecorator> =
     return property ? request.user?.[property] : request.user;
   });
 
-export function Auth(...roles: string[]) {
+export function Auth({
+  allowedRoles = [],
+  isAnMcpTool = false,
+}: AuthOptions = {}) {
   return applyDecorators(
-    Roles(...roles),
-    UseGuards(JwtAuthGuard, RolesGuard, UserThrottlerGuard),
+    Roles(...allowedRoles),
+    UseGuards(
+      JwtAuthGuard,
+      IsAnMcpToolGuard,
+      RolesGuard,
+      UserThrottlerGuard,
+    ),
+    IsAnMcpTool(isAnMcpTool),
   );
 }

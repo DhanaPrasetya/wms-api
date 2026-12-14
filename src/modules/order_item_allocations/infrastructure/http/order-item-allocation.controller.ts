@@ -12,7 +12,7 @@ import { IndexDto } from './dto/index.dto';
 export default class OrderItemAllocationController {
   constructor(private readonly approvalService: ApprovalService) {}
 
-  @Auth('Manager', 'Accountant')
+  @Auth({ allowedRoles: ['Manager', 'Accountant'] })
   @StandardResponse()
   @Get()
   async getApprovals(

@@ -25,6 +25,8 @@
     "generate:then:migrate": "npx drizzle-kit generate --config=src/database/config/drizzle.config.ts && npx drizzle-kit migrate --config=src/database/config/drizzle.config.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.0.1",
     "@nestjs/core": "^12.0.1",

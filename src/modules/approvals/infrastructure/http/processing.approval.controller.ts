@@ -15,7 +15,9 @@ export default class ApprovalsController {
     private readonly processingApprovalService: ProcessingApprovalService,
   ) {}
 
-  @Auth(UserRolesEnum.MANAGER, UserRolesEnum.ACCOUNTANT)
+  @Auth({
+    allowedRoles: [UserRolesEnum.MANAGER, UserRolesEnum.ACCOUNTANT],
+  })
   @StandardResponse()
   @Patch(':id')
   async changeApprovalStatus(

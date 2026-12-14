@@ -13,7 +13,7 @@ import { PurchaseOrderNumberParamDto } from './dto/purchase-order-number-param.d
 export class PurchaseOrderController {
   constructor(private readonly purchaseOrderService: PurchaseOrderService) {}
 
-  @Auth(UserRolesEnum.PURCHASING)
+  @Auth({ allowedRoles: [UserRolesEnum.PURCHASING] })
   @StandardResponse()
   @Post()
   async createPurchaseOrder(
@@ -27,7 +27,7 @@ export class PurchaseOrderController {
     );
   }
 
-  @Auth(UserRolesEnum.INVENTORY)
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
   @StandardResponse()
   @Patch(':po_number')
   async validatePurchaseOrderData(
@@ -42,7 +42,7 @@ export class PurchaseOrderController {
     );
   }
 
-  @Auth(UserRolesEnum.PURCHASING)
+  @Auth({ allowedRoles: [UserRolesEnum.PURCHASING] })
   @StandardResponse()
   @Delete(':po_number')
   async cancelOpenedPurchaseOrder(

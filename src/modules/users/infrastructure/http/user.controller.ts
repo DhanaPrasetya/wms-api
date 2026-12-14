@@ -8,7 +8,7 @@ import { UserRolesEnum } from '../../../../enums/userRoles';
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
-  @Auth(UserRolesEnum.ROOT_ADMIN) // jwt verif, role whitelist verif, and user throttling
+  @Auth({ allowedRoles: [UserRolesEnum.ROOT_ADMIN] }) // jwt verif, role whitelist verif, and user throttling
   @Post()
   async registeringUser(@Body() registeringDto: RegisteringDto) {
     await this.userService.registeringUser(registeringDto);

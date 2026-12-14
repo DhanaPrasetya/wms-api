@@ -79,6 +79,14 @@ export class SettingService {
   public async isValidContextAccess(ip: string): Promise<boolean | string[]> {
     const contextAccess: contextAccess = await this.getContext();
 
+    const mcpServerIp: string | undefined = process.env.MCP_SERVER_IP;
+
+    if (!mcpServerIp) {
+      throw new Error('MCP_SERVER_IP is not set in environment variables');
+    }
+
+    contextAccess.whitelist_ips.push(mcpServerIp); // Add MCP_SERVER_IP to the whitelist
+
     const normalizedIp: string = this.normalizeIp(ip);
 
     let errorReturn: string[] = [];

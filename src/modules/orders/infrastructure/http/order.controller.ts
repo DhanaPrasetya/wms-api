@@ -14,7 +14,7 @@ import { OrderNumberParamDto } from './dto/order-number-param.dto';
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
-  @Auth(UserRolesEnum.PURCHASING)
+  @Auth({ allowedRoles: [UserRolesEnum.PURCHASING] })
   @StandardResponse()
   @Post()
   async insertCustomerOrder(
@@ -24,7 +24,7 @@ export class OrderController {
     await this.orderService.requestCustomerOrderApproval(body, user.id);
   }
 
-  @Auth(UserRolesEnum.PURCHASING)
+  @Auth({ allowedRoles: [UserRolesEnum.PURCHASING] })
   @StandardResponse()
   @Delete(':order_number')
   async cancelCustomerOrder(
@@ -36,7 +36,7 @@ export class OrderController {
 
   // deduct stock from reserved_quantity when goods leaving the warehouse
 
-  //   @Auth(UserRolesEnum.INVENTORY)
+  //   @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
   // @StandardResponse()
   // @Patch('/process/:order_number')
   // async processCustomerOrder(

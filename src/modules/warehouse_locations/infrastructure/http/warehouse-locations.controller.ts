@@ -16,7 +16,7 @@ export class WarehouseLocationsController {
     private readonly warehouseLocationService: WarehouseLocationsService,
   ) {}
 
-  @Auth(UserRolesEnum.INVENTORY)
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
   @StandardResponse()
   @Post()
   async requestWarehouseLocationsAddition(
@@ -29,7 +29,7 @@ export class WarehouseLocationsController {
     );
   }
 
-  @Auth(UserRolesEnum.INVENTORY)
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
   @StandardResponse()
   @Patch()
   async requestWarehouseLocationsUpdate(

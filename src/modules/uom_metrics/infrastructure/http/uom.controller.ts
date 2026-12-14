@@ -13,7 +13,7 @@ import { RequestUomSellingPriceUpdateApprovalDto } from './dto/request-uom-selli
 export default class UomController {
   constructor(private readonly uomService: UomService) {}
 
-  @Auth(UserRolesEnum.PURCHASING)
+  @Auth({ allowedRoles: [UserRolesEnum.PURCHASING] })
   @StandardResponse()
   @Patch('/selling-price')
   async requestSellingPriceUpdate(

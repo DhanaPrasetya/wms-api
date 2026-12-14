@@ -90,12 +90,12 @@ export class AuthService {
     }
 
     const payload: JwtPayload = {
-      // 1 hour default expiration time
       id: user.id,
       name: user.name,
       role: user.role,
       ai_agent: false,
       jti: uuidv4(),
+      exp: Math.floor(Date.now() / 1000) + 900, // 15 minute expiration
     };
 
     const accessToken: string = this.jwtService.sign(payload);
