@@ -34,7 +34,7 @@ export class InventoryStocksController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.inventoryStocksService.mergeInventoryStock(body, id, user.id);
+    await this.inventoryStocksService.mergeInventoryStock(body, id, user.sub);
   }
 
   @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
@@ -46,7 +46,7 @@ export class InventoryStocksController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.inventoryStocksService.unpackInventoryStock(body, id, user.id);
+    await this.inventoryStocksService.unpackInventoryStock(body, id, user.sub);
   }
 
   @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
@@ -58,7 +58,7 @@ export class InventoryStocksController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.inventoryStocksService.transferInventoryStock(body, id, user.id);
+    await this.inventoryStocksService.transferInventoryStock(body, id, user.sub);
   }
 
   @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
@@ -69,6 +69,6 @@ export class InventoryStocksController {
     body: MoveInventoryStockDto[],
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.inventoryStocksService.moveInventoryStock(body, user.id);
+    await this.inventoryStocksService.moveInventoryStock(body, user.sub);
   }
 }

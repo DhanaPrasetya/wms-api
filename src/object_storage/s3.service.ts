@@ -1,4 +1,5 @@
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import {
   CopyObjectParam,
   GetObjectMetadataReturn,
@@ -6,7 +7,6 @@ import {
   GetPreSignedUploadUrlReturn,
   isObjectValidParam,
   ObjectStorageInterface,
-  ProcessObjectParam,
 } from './object.storage.port';
 import s3Client from './s3-client';
 import {
@@ -14,11 +14,11 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   NotFound,
-  PutObjectCommand,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { HeadObjectCommand } from '@aws-sdk/client-s3';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { ContentTypeEnum, maxFileSizeInBytes } from '../enums/objectStorage';
 
 const bucketName: string | undefined = process.env.AWS_BUCKET_NAME;
 
@@ -30,15 +30,35 @@ export default class S3Service implements ObjectStorageInterface {
   async getPreSignedUploadUrl(
     param: GetPreSignedUploadUrlParam,
   ): Promise<GetPreSignedUploadUrlReturn> {
-    const command: PutObjectCommand = new PutObjectCommand({
-      Bucket: bucketName,
-      Key: param.key,
-      ContentType: param.contentType,
-    });
+    const allowedContentTypes: string[] =
+      param.allowedContentType ?? Object.values(ContentTypeEnum);
+    if (
+      !allowedContentTypes.includes(param.contentType) ||
+      !Object.values(ContentTypeEnum).some(
+        (contentType: ContentTypeEnum) => contentType === param.contentType,
+      )
+    ) {
+      throw new BadRequestException(
+        `Unsupported content type: ${param.contentType}`,
+      );
+    }
+
+    const presignedPost: Awaited<ReturnType<typeof createPresignedPost>> =
+      await createPresignedPost(s3Client, {
+        Bucket: bucketName!,
+        Key: param.key,
+        Conditions: [
+          ['content-length-range', 1, maxFileSizeInBytes],
+          ['eq', '$Content-Type', param.contentType],
+        ],
+        Fields: { 'Content-Type': param.contentType },
+        Expires: 900, // 15 minutes
+      });
 
     return {
-      uploadUrl: await getSignedUrl(s3Client, command, { expiresIn: 900 }), // 15 minutes,
+      uploadUrl: presignedPost.url,
       objectKey: `${param.key}`,
+      fields: presignedPost.fields,
     };
   }
 
@@ -119,9 +139,8 @@ export default class S3Service implements ObjectStorageInterface {
     try {
       const error: string[] = [];
 
-      const metadata: GetObjectMetadataReturn = await this.getObjectMetadata(
-        param.key,
-      );
+      const metadata: GetObjectMetadataReturn | null =
+        await this.getObjectMetadata(param.key);
 
       const contentType: string | undefined = metadata.ContentType;
       const contentLength: number | undefined = metadata.ContentLength;
@@ -138,18 +157,18 @@ export default class S3Service implements ObjectStorageInterface {
 
       const isContentTypeValid: boolean =
         param.allowedContentType.includes(contentType);
-      const isFileSizeValid: boolean =
-        contentLength <= param.maxFileSizeInMegaBytes * 1024 * 1024;
+
+      const isFileSizeValid: boolean = contentLength <= maxFileSizeInBytes;
 
       if (!isContentTypeValid) {
         error.push(
-          `Invalid content type. Allowed types: ${param.allowedContentType.join(', ')}`,
+          `Invalid content type. Allowed types: ${param.allowedContentType.join(', ')}. Object content type: ${contentType}`,
         );
       }
 
       if (!isFileSizeValid) {
         error.push(
-          `File size exceeds the maximum limit of ${param.maxFileSizeInMegaBytes} MB`,
+          `Object size exceeds the maximum limit of ${maxFileSizeInBytes} bytes. Actual size: ${contentLength} bytes`,
         );
       }
 
@@ -157,27 +176,6 @@ export default class S3Service implements ObjectStorageInterface {
         return error;
       }
       return true;
-    } catch (error: unknown) {
-      if (
-        error instanceof NotFound ||
-        (error instanceof S3ServiceException &&
-          error.$metadata?.httpStatusCode === 404)
-      ) {
-        throw new NotFoundException('Object not found');
-      }
-
-      throw error;
-    }
-  }
-
-  async processObject(param: ProcessObjectParam): Promise<void> {
-    try {
-      await this.copyObject({
-        sourceKey: param.oldKey,
-        destinationKey: param.newKey,
-      });
-
-      await this.deleteObject(param.oldKey);
     } catch (error: unknown) {
       if (
         error instanceof NotFound ||

@@ -8,7 +8,10 @@ import {
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ContentTypeEnum } from '../../../../../enums/contentType';
+import {
+  ContentTypeEnum,
+  maxFileSizeInBytes,
+} from '../../../../../enums/objectStorage';
 
 export class UploadDto {
   @IsString({ message: 'file_name must be a string' })
@@ -24,6 +27,8 @@ export class UploadDto {
   @IsPositive({ message: 'file_size_in_bytes must be a positive number' })
   @Type(() => Number)
   @Min(1, { message: 'file_size_in_bytes must be at least 1 byte' })
-  @Max(5242880, { message: 'file_size_in_bytes must not exceed 5 MB' })
+  @Max(maxFileSizeInBytes, {
+    message: `file_size_in_bytes must not exceed  ${maxFileSizeInBytes / (1024 * 1024)} MB`,
+  })
   file_size_in_bytes: number;
 }

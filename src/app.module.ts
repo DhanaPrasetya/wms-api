@@ -21,6 +21,7 @@ import { OrderedItemsModule } from './modules/ordered_items/infrastructure/order
 import { StockMovementsModule } from './modules/stock_movements/infrastructure/stock-movements.module';
 import { ObjectStorageModule } from './object_storage/object-storage.module';
 import { UploadModule } from './modules/uploads/infrastructure/upload.module';
+import { InvoiceModule } from './modules/invoices/infrastructure/invoice.module';
 
 @Module({
   providers: [
@@ -46,6 +47,7 @@ import { UploadModule } from './modules/uploads/infrastructure/upload.module';
     StockMovementsModule,
     ObjectStorageModule,
     UploadModule,
+    InvoiceModule,
   ],
 })
 export class AppModule implements NestModule {

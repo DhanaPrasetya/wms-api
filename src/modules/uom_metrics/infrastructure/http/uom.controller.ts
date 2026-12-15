@@ -20,6 +20,6 @@ export default class UomController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() request: RequestUomSellingPriceUpdateApprovalDto,
   ) {
-    await this.uomService.requestSellingPriceUpdateApproval(user.id, request);
+    await this.uomService.requestSellingPriceUpdateApproval(user.sub, request);
   }
 }

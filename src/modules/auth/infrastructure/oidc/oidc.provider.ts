@@ -68,7 +68,6 @@ export const oidcProviderFactory: FactoryProvider<Promise<OidcProvider>> = {
 
         return {
           // JwtPayload shape from 'auth.service.ts'
-          id: user.id,
           name: user.name,
           role: user.role,
           jti: uuidv4(),

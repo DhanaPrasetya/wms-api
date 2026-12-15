@@ -23,7 +23,7 @@ import { PaymentStatusEnum } from '../../../enums/invoices';
 import { OrderStatusEnum } from '../../../enums/orderStatus';
 import { OBJECT_STORAGE_PORT } from '../../../object_storage/object.storage.port';
 import type { ObjectStorageInterface } from '../../../object_storage/object.storage.port';
-import { ContentTypeEnum } from '../../../enums/contentType';
+import { ContentTypeEnum } from '../../../enums/objectStorage';
 
 interface RefundInvoiceDataParam {
   id: string;
@@ -97,6 +97,7 @@ export class InvoiceService {
     aiAgentFlag: boolean,
   ): Promise<void> {
     let newObjectKey: string = '';
+    let isObjectSuccessfullyProcessed: boolean = false;
 
     try {
       const isValidProofObject: boolean | string[] =
@@ -105,9 +106,8 @@ export class InvoiceService {
           allowedContentType: [
             ContentTypeEnum.JPEG,
             ContentTypeEnum.PNG,
-            ContentTypeEnum.JPEG,
+            ContentTypeEnum.SVG,
           ],
-          maxFileSizeInMegaBytes: 5,
         });
 
       if (typeof isValidProofObject !== 'boolean') {
@@ -119,10 +119,12 @@ export class InvoiceService {
 
       newObjectKey = `invoices/refunds_proof/${data.id}`;
 
-      await this.objectStorage.processObject({
-        oldKey: data.proof_object_key,
-        newKey: newObjectKey,
+      await this.objectStorage.copyObject({
+        sourceKey: data.proof_object_key,
+        destinationKey: newObjectKey,
       });
+
+      isObjectSuccessfullyProcessed = true;
 
       await this.db.transaction(
         async (tx) => {
@@ -183,8 +185,10 @@ export class InvoiceService {
         },
       );
     } catch (error: unknown) {
-      void error;
-      await this.objectStorage.deleteObject(newObjectKey);
+      if (isObjectSuccessfullyProcessed) {
+        await this.objectStorage.deleteObject(newObjectKey);
+      }
+      throw error;
     }
   }
 }

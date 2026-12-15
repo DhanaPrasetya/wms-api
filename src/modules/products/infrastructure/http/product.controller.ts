@@ -41,7 +41,7 @@ export default class ProductController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     await this.productService.requestProductAddition(
-      user.id,
+      user.sub,
       body,
       user.ai_agent,
     );

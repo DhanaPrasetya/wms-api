@@ -12,7 +12,7 @@ import { InteractionController } from './http/interaction.controller';
 import { GoogleController } from './http/google.controller';
 import { WellKnownController } from './http/well-known.controller';
 import { oidcProviderFactory } from './oidc/oidc.provider';
-import { ISSUER, PRIVATE_KEY } from './oidc/oidc.constant';
+import { PRIVATE_KEY } from './oidc/oidc.constant';
 import { OidcController } from './http/oidc.controller';
 import { SettingsModule } from '../../settings/settings.module';
 
@@ -39,8 +39,8 @@ function getPrivateKey(): KeyObject {
       privateKey: getPrivateKey(),
       signOptions: {
         algorithm: 'RS256',
-        issuer: ISSUER,
-        expiresIn: '1h',
+        issuer: process.env.ISSUER,
+        audience: process.env.ISSUER,
       },
     }),
     ThrottlerModule.forRoot([{ limit: 80, ttl: 60000 }]), // 80 requests per minute for each user or ip

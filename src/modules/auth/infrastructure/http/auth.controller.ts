@@ -88,8 +88,6 @@ export class AuthController {
       userData.password,
     );
 
-    console.info(`\n${authToken}\n`);
-
     await this.setAuthCookies(res, authToken);
 
     return { message: 'Logged in successfully !' };
@@ -152,7 +150,7 @@ export class AuthController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() changePasswordDto: ChangePasswordDto,
   ) {
-    await this.authService.changePassword(changePasswordDto, user.id);
+    await this.authService.changePassword(changePasswordDto, user.sub);
 
     return { message: 'Password changed successfully!' };
   }

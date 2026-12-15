@@ -30,10 +30,12 @@ export class IsAnMcpToolGuard implements CanActivate {
       .switchToHttp()
       .getRequest<AuthenticatedRequest>();
 
-    if (request.user?.ai_agent !== isAnMcpTool) {
-      throw new ForbiddenException(
-        'This endpoint is not accessible for ai agents',
-      );
+    if (request.user?.ai_agent === true) {
+      if (request.user?.ai_agent !== isAnMcpTool) {
+        throw new ForbiddenException(
+          'This endpoint is not accessible for ai agents',
+        );
+      }
     }
 
     return true;

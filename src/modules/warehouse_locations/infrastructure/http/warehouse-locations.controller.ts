@@ -25,7 +25,7 @@ export class WarehouseLocationsController {
   ) {
     await this.warehouseLocationService.requestWarehouseLocationsAddition(
       body,
-      user.id,
+      user.sub,
     );
   }
 
@@ -38,7 +38,7 @@ export class WarehouseLocationsController {
   ) {
     await this.warehouseLocationService.requestWarehouseLocationsUpdate(
       body,
-      user.id,
+      user.sub,
     );
   }
 }

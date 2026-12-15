@@ -1,5 +1,9 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsString, Max } from 'class-validator';
+import { IsBoolean, IsString, Matches, MaxLength } from 'class-validator';
+import { tmpPrefix } from '../../../../../enums/objectStorage';
+
+const escapeRegExp = (str: string): string =>
+  str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export class RefundPaymentDto {
   @Transform(({ obj, key }) => {
@@ -27,6 +31,11 @@ export class RefundPaymentDto {
   is_refunded!: boolean;
 
   @IsString({ message: 'proof_object_key must be a string' })
-  @Max(100, { message: 'proof_object_key must not exceed 100 characters' })
+  @MaxLength(100, {
+    message: 'proof_object_key must not exceed 100 characters',
+  })
+  @Matches(new RegExp(`^${escapeRegExp(tmpPrefix)}`), {
+    message: `proof_object_key must start with the prefix "${tmpPrefix}" and be a valid object key`,
+  })
   proof_object_key: string;
 }

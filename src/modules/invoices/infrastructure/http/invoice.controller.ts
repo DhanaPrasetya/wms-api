@@ -28,7 +28,7 @@ export class InvoiceController {
         payment_status: body.payment_status,
         payment_method: body.payment_method,
       },
-      user.id,
+      user.sub,
     );
   }
 
@@ -46,7 +46,7 @@ export class InvoiceController {
         is_refunded: body.is_refunded,
         proof_object_key: body.proof_object_key,
       },
-      user.id,
+      user.sub,
       user.ai_agent,
     );
   }

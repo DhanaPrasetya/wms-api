@@ -8,13 +8,10 @@ import { JwtAuthGuard } from '../../modules/auth/infrastructure/passport/jwt-aut
 import { RolesGuard } from '../guards/roles.guard';
 import { Roles } from '../decorators/roles.decorators';
 import { UserThrottlerGuard } from '../guards/user-throttler.guard';
-import {
-  IsAnMcpTool,
-  IsAnMcpToolGuard,
-} from '../guards/is-an-mcp-tool.guard';
+import { IsAnMcpTool, IsAnMcpToolGuard } from '../guards/is-an-mcp-tool.guard';
 
 export interface AuthenticatedUser {
-  id: string;
+  sub: string;
   name: string;
   role: string;
   jti: string;
@@ -49,12 +46,7 @@ export function Auth({
 }: AuthOptions = {}) {
   return applyDecorators(
     Roles(...allowedRoles),
-    UseGuards(
-      JwtAuthGuard,
-      IsAnMcpToolGuard,
-      RolesGuard,
-      UserThrottlerGuard,
-    ),
+    UseGuards(JwtAuthGuard, IsAnMcpToolGuard, RolesGuard, UserThrottlerGuard),
     IsAnMcpTool(isAnMcpTool),
   );
 }

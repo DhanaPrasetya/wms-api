@@ -21,7 +21,7 @@ export class PurchaseOrderController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     await this.purchaseOrderService.createPurchaseOrder(
-      user.id,
+      user.sub,
       body,
       user.ai_agent,
     );
@@ -36,7 +36,7 @@ export class PurchaseOrderController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     await this.purchaseOrderService.validatePurchaseOrderProducts(
-      user.id,
+      user.sub,
       po_number,
       body,
     );
@@ -51,7 +51,7 @@ export class PurchaseOrderController {
   ) {
     await this.purchaseOrderService.cancelOpenedPurchaseOrder(
       param.po_number,
-      user.id,
+      user.sub,
       user.ai_agent,
     );
   }

@@ -71,7 +71,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     const reLogToken: string | null | object = await this.cacheService.get(
-      `re-log:${payload.id}`,
+      `re-log:${payload.sub}`,
     );
 
     if (reLogToken) {
@@ -81,14 +81,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     await this.activityLogsService.createLog({
-      userId: payload.id,
+      userId: payload.sub,
       operation: ActivityLogsOperationEnum.LOGIN,
       aiAgent: false,
       description: `User ${payload.name} logged in`,
     });
 
     return {
-      id: payload.id,
+      sub: payload.sub,
       name: payload.name,
       role: payload.role,
       ai_agent: payload.ai_agent,

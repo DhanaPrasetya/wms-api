@@ -21,7 +21,7 @@ export class OrderController {
     @Body() body: RequestCustomerOrderApprovalDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.orderService.requestCustomerOrderApproval(body, user.id);
+    await this.orderService.requestCustomerOrderApproval(body, user.sub);
   }
 
   @Auth({ allowedRoles: [UserRolesEnum.PURCHASING] })
@@ -31,7 +31,7 @@ export class OrderController {
     @Param() param: OrderNumberParamDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.orderService.cancelCustomerOrder(param.order_number, user.id);
+    await this.orderService.cancelCustomerOrder(param.order_number, user.sub);
   }
 
   // deduct stock from reserved_quantity when goods leaving the warehouse

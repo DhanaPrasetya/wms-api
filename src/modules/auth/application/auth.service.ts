@@ -17,13 +17,15 @@ import type { GoogleProfile } from './google-auth.service';
 import { KEY_ID } from '../infrastructure/oidc/oidc.constant';
 
 export interface JwtPayload {
-  id: string;
+  sub: string;
   name: string;
   role: string;
   jti: string; // Unique identifier for the JWT
   ai_agent: boolean; // Indicates if the token is for an AI agent
   iat?: number;
   exp?: number;
+  iss?: string;
+  aud?: string;
 }
 
 export const kidUuid: string = KEY_ID;
@@ -90,15 +92,18 @@ export class AuthService {
     }
 
     const payload: JwtPayload = {
-      id: user.id,
+      // see 'auth.module.ts' for other properties of JwtPayload
+      sub: user.id,
       name: user.name,
       role: user.role,
       ai_agent: false,
       jti: uuidv4(),
-      exp: Math.floor(Date.now() / 1000) + 900, // 15 minute expiration
     };
 
-    const accessToken: string = this.jwtService.sign(payload);
+    const accessToken: string = this.jwtService.sign(payload, {
+      expiresIn: '15m', // Access token expires in 15 minutes
+    });
+
     const refreshToken: string = await this.generateRefreshToken();
 
     await this.cacheService.set(
@@ -107,7 +112,7 @@ export class AuthService {
       payload,
     );
 
-    await this.cacheService.delete(`re-log:${payload.id}`); // enable authentication for the user again if they were previously forced to re-login
+    await this.cacheService.delete(`re-log:${payload.sub}`); // enable authentication for the user again if they were previously forced to re-login
 
     return { accessToken, refreshToken };
   }
@@ -155,7 +160,7 @@ export class AuthService {
       // if the refresh token is rotated, force the user to re-login
       await this.cacheService.delete(`rotate:${oldRefreshToken}`);
       await this.cacheService.set(
-        `re-log:${userDataFromRotatedToken.id}`,
+        `re-log:${userDataFromRotatedToken.sub}`,
         3600 * 72,
         're-log',
       );
@@ -178,6 +183,7 @@ export class AuthService {
 
     const newAccessToken: string = this.jwtService.sign(
       userDataPayload as JwtPayload,
+      { expiresIn: '15m' },
     );
 
     const newRefreshToken: string = await this.generateRefreshToken();

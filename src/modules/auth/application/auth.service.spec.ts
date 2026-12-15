@@ -87,6 +87,7 @@ describe('AuthService', () => {
         name: user.name,
         role: user.role,
       }),
+      { expiresIn: '15m' },
     );
     expect(cacheService.set).toHaveBeenCalledWith(
       `refresh:${result.refreshToken}`,
@@ -145,7 +146,7 @@ describe('AuthService', () => {
 
   it('blacklists the access token on logout and rotates a supplied refresh token', async () => {
     const user: AuthenticatedUser = {
-      id: 'user-1',
+      sub: 'user-1',
       name: 'Test User',
       role: 'Manager',
       jti: 'token-id',
@@ -171,7 +172,7 @@ describe('AuthService', () => {
 
   it('does not rotate a refresh token when logout receives none', async () => {
     const user: AuthenticatedUser = {
-      id: 'user-1',
+      sub: 'user-1',
       name: 'Test User',
       role: 'Manager',
       jti: 'token-id',
@@ -226,6 +227,9 @@ describe('AuthService', () => {
 
     expect(result.accessToken).toBe('signed-access-token');
     expect(result.refreshToken).toMatch(/^[A-Za-z0-9]{64}$/);
+    expect(jwtService.sign).toHaveBeenCalledWith(payload, {
+      expiresIn: '15m',
+    });
     expect(cacheService.delete).toHaveBeenCalledWith(
       'refresh:old-refresh-token',
     );

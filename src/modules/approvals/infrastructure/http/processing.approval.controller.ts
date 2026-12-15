@@ -28,7 +28,7 @@ export default class ApprovalsController {
     await this.processingApprovalService.changeApprovalStatus({
       id,
       status: data.status,
-      reviewedById: user.id,
+      reviewedById: user.sub,
       reviewerRole: user.role,
       aiAgent: user.ai_agent,
     });

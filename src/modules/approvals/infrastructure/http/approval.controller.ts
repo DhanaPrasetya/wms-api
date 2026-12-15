@@ -49,7 +49,7 @@ export default class ApprovalsController {
   ) {
     await this.approvalService.deleteSelfPendingApprovalRequest(
       id,
-      user.id,
+      user.sub,
       user.ai_agent,
     );
   }

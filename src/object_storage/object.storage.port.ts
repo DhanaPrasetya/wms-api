@@ -5,11 +5,13 @@ export const OBJECT_STORAGE_PORT: unique symbol = Symbol('OBJECT_STORAGE_PORT');
 export type GetPreSignedUploadUrlParam = {
   key: string;
   contentType: string;
+  allowedContentType: string[];
 };
 
 export type GetPreSignedUploadUrlReturn = {
   uploadUrl: string;
   objectKey: string;
+  fields: Record<string, string>;
 };
 
 export type CopyObjectParam = {
@@ -22,12 +24,6 @@ export type GetObjectMetadataReturn = HeadObjectCommandOutput;
 export type isObjectValidParam = {
   key: string;
   allowedContentType: string[];
-  maxFileSizeInMegaBytes: number;
-};
-
-export type ProcessObjectParam = {
-  oldKey: string;
-  newKey: string;
 };
 
 export interface ObjectStorageInterface {
@@ -44,6 +40,4 @@ export interface ObjectStorageInterface {
   copyObject(param: CopyObjectParam): Promise<void>;
 
   isObjectValid(param: isObjectValidParam): Promise<boolean | string[]>;
-
-  processObject(param: ProcessObjectParam): Promise<void>;
 }
