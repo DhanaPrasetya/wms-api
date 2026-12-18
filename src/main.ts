@@ -24,6 +24,8 @@ async function bootstrap() {
     }),
   );
 
+  app.useSecurityHeaders(); // similar with helmet
+
   app.use(cookieParser());
 
   app.enableCors({

@@ -18,7 +18,7 @@ export interface PurchaseOrderItemsRepositoryInterface {
     items: PurchaseOrderItemInsertData[],
     tx?: DatabaseTransaction,
   ): Promise<void>;
-  batchUpdate(
+  batchIncrement(
     purchaseOrderId: string,
     items: {
       product_id: string;

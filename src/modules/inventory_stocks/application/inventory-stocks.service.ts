@@ -48,6 +48,18 @@ export class InventoryStocksService {
     return this.repository.batchIncrementInventoryStockQuantity(data, tx);
   }
 
+  batchFindByBatchIdsAtLocation(
+    batchIds: string[],
+    locationId: string,
+    tx?: DatabaseTransaction,
+  ) {
+    return this.repository.batchFindByBatchIdsAtLocation(
+      batchIds,
+      locationId,
+      tx,
+    );
+  }
+
   async mergeInventoryStock(
     inventoryStocksToMerge: {
       inventory_stock_id: string;

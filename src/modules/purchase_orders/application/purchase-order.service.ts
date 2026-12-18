@@ -29,6 +29,7 @@ import { ActivityLogsOperationEnum } from '../../../enums/activityLogsOperation'
 import { InventoryBatchesService } from '../../inventory_batches/application/inventory-batches.service';
 import { InventoryBatchData } from '../../inventory_batches/domain/port/inventory-batches.repository.port';
 import { InventoryStocksService } from '../../inventory_stocks/application/inventory-stocks.service';
+import type { InventoryStockData } from '../../inventory_stocks/domain/port/inventory-stocks.repository.port';
 import { WarehouseLocationsService } from '../../warehouse_locations/application/warehouse-locations.service';
 import { WarehouseLocationData } from '../../warehouse_locations/domain/port/warehouse-locations.repository.port';
 import { UomData } from '../../uom_metrics/domain/port/uom.repository.port';
@@ -184,7 +185,7 @@ export default class PurchaseOrderService {
           tx,
         );
 
-        await this.purchaseOrderItemsService.batchUpdatePurchaseOrderItems(
+        await this.purchaseOrderItemsService.batchIncrementPurchaseOrderItems(
           purchaseOrderData.id,
           validatePurchaseOrderItemsData.products,
           tx,
@@ -202,32 +203,14 @@ export default class PurchaseOrderService {
           );
         }
 
-        const inventoryBatches: InventoryBatchData[] =
-          await this.inventoryBatchesService.batchInsert(
-            receivedProducts.map((product) => ({
-              po_id: purchaseOrderData.id,
-              product_id: product.product_id,
-              exp_date: product.exp_date,
-            })),
-            tx,
-          );
-
-        if (inventoryBatches.length !== receivedProducts.length) {
-          throw new Error(
-            'Inserted inventory batch count does not match received products',
-          );
-        }
-
         const defaultDockLocationData: WarehouseLocationData = // refactor
           await this.warehouseLocationsService.findByLocationCode(
             'A-1 Dock',
             tx,
           );
-
         const uomIds: string[] = receivedProducts.map(
           (product) => product.uom_id,
         );
-
         const uomsData: UomData[] = await this.uomService.batchFetchUomData(
           uomIds,
           tx,
@@ -242,77 +225,228 @@ export default class PurchaseOrderService {
         const uomsById: Map<string, UomData> = new Map(
           uomsData.map((uom) => [uom.id, uom]),
         );
+        let receivedBatches: InventoryBatchData[] = [];
 
-        await this.inventoryStocksService.batchInsert(
-          inventoryBatches.map((batch) => {
-            const receivedProduct:
-              ValidatePurchaseOrderItemsData['products'][0] | undefined =
-              receivedProducts.find(
-                (product) => product.product_id === batch.product_id,
+        if (purchaseOrderData.status === PurchaseOrderStatusEnum.OPEN) {
+          // case for fully received purchase orders from open status
+          receivedBatches = await this.inventoryBatchesService.batchInsert(
+            receivedProducts.map((product) => ({
+              po_id: purchaseOrderData.id,
+              product_id: product.product_id,
+              exp_date: product.exp_date,
+            })),
+            tx,
+          );
+
+          if (receivedBatches.length !== receivedProducts.length) {
+            throw new Error(
+              'Inserted inventory batch count does not match received products',
+            );
+          }
+
+          await this.inventoryStocksService.batchInsert(
+            receivedBatches.map((batch) => {
+              const receivedProduct:
+                ValidatePurchaseOrderItemsData['products'][0] | undefined =
+                receivedProducts.find(
+                  (product) => product.product_id === batch.product_id,
+                );
+              const uomData: UomData | undefined = receivedProduct
+                ? uomsById.get(receivedProduct.uom_id)
+                : undefined;
+
+              if (!receivedProduct || !uomData) {
+                throw new BadRequestException(
+                  `Received product or UOM not found for inventory batch ${batch.id}`,
+                );
+              }
+
+              return {
+                location_id: defaultDockLocationData.id,
+                batch_id: batch.id,
+                quantity_on_hand:
+                  receivedProduct.received_quantity * uomData.multiplier,
+                reserved_quantity: 0,
+              };
+            }),
+            tx,
+          );
+        } else if (
+          purchaseOrderData.status ===
+          PurchaseOrderStatusEnum.PARTIALLY_RECEIVED // case for previously partially received purchase orders
+        ) {
+          const existingBatches: InventoryBatchData[] =
+            await this.inventoryBatchesService.batchFetchByPoIds(
+              [purchaseOrderData.id],
+              tx,
+            );
+          const batchesToUpdate: InventoryBatchData[] = [];
+          const productsNeedingBatches: ValidatePurchaseOrderItemsData['products'] =
+            [];
+
+          for (const receivedProduct of receivedProducts) {
+            const existingBatch: InventoryBatchData | undefined =
+              existingBatches.find(
+                (batch) =>
+                  batch.product_id === receivedProduct.product_id &&
+                  batch.exp_date === receivedProduct.exp_date,
               );
 
-            if (!receivedProduct) {
-              throw new Error(
-                `No received product found for inventory batch ${batch.id}`,
-              );
+            if (existingBatch) {
+              batchesToUpdate.push(existingBatch);
+            } else {
+              productsNeedingBatches.push(receivedProduct);
             }
+          }
 
-            const uomData: UomData | undefined = uomsById.get(
-              receivedProduct.uom_id,
+          const updatedBatches: InventoryBatchData[] =
+            batchesToUpdate.length > 0
+              ? await this.inventoryBatchesService.batchUpdate(
+                  batchesToUpdate.map((batch) => ({
+                    id: batch.id,
+                    updated_at: new Date(),
+                  })),
+                  tx,
+                )
+              : [];
+          const insertedBatches: InventoryBatchData[] =
+            productsNeedingBatches.length > 0
+              ? await this.inventoryBatchesService.batchInsert(
+                  productsNeedingBatches.map((product) => ({
+                    po_id: purchaseOrderData.id,
+                    product_id: product.product_id,
+                    exp_date: product.exp_date,
+                  })),
+                  tx,
+                )
+              : [];
+
+          receivedBatches = [...updatedBatches, ...insertedBatches];
+          if (receivedBatches.length !== receivedProducts.length) {
+            throw new Error(
+              'Resolved inventory batch count does not match received products',
+            );
+          }
+
+          const existingStockBatchIds: string[] = updatedBatches.map(
+            (batch) => batch.id,
+          );
+          let existingStocks: InventoryStockData[] = [];
+          if (existingStockBatchIds.length > 0) {
+            existingStocks =
+              await this.inventoryStocksService.batchFindByBatchIdsAtLocation(
+                existingStockBatchIds,
+                defaultDockLocationData.id,
+                tx,
+              );
+            const stockIdByBatchId: Map<string, string> = new Map(
+              existingStocks.map((stock) => [stock.batch_id, stock.id]),
             );
 
-            if (!uomData) {
-              throw new BadRequestException(
-                `UOM ${receivedProduct.uom_id} does not exist or is inactive`,
+            const batchesWithExistingStock: InventoryBatchData[] =
+              updatedBatches.filter((batch) => stockIdByBatchId.has(batch.id));
+            if (batchesWithExistingStock.length > 0) {
+              await this.inventoryStocksService.batchIncrementInventoryStockQuantity(
+                batchesWithExistingStock.map((batch) => {
+                  const receivedProduct:
+                    ValidatePurchaseOrderItemsData['products'][0] | undefined =
+                    receivedProducts.find(
+                      (product) => product.product_id === batch.product_id,
+                    );
+                  const uomData: UomData | undefined = receivedProduct
+                    ? uomsById.get(receivedProduct.uom_id)
+                    : undefined;
+                  const stockId: string | undefined = stockIdByBatchId.get(
+                    batch.id,
+                  );
+
+                  if (!receivedProduct || !uomData || !stockId) {
+                    throw new BadRequestException(
+                      `Received stock or UOM not found for inventory batch ${batch.id}`,
+                    );
+                  }
+
+                  return {
+                    id: stockId,
+                    quantity_on_hand:
+                      receivedProduct.received_quantity * uomData.multiplier,
+                  };
+                }),
+                tx,
               );
             }
+          }
 
-            return {
-              location_id: defaultDockLocationData.id,
-              batch_id: batch.id,
-              quantity_on_hand:
-                receivedProduct.received_quantity * uomData.multiplier,
-              reserved_quantity: 0,
-            };
-          }),
-          tx,
-        );
+          const batchIdsWithExistingStock: Set<string> = new Set(
+            existingStocks.map((stock) => stock.batch_id),
+          );
+          const batchesNeedingStock: InventoryBatchData[] = [
+            ...insertedBatches,
+            ...updatedBatches.filter(
+              (batch) => !batchIdsWithExistingStock.has(batch.id),
+            ),
+          ];
+          if (batchesNeedingStock.length > 0) {
+            await this.inventoryStocksService.batchInsert(
+              batchesNeedingStock.map((batch) => {
+                const receivedProduct:
+                  ValidatePurchaseOrderItemsData['products'][0] | undefined =
+                  receivedProducts.find(
+                    (product) => product.product_id === batch.product_id,
+                  );
+                const uomData: UomData | undefined = receivedProduct
+                  ? uomsById.get(receivedProduct.uom_id)
+                  : undefined;
 
-        // Insert stock movements for each received batch
-        await this.StockMovementsService.batchInsert(
-          inventoryBatches.map((batch) => {
-            const receivedProduct:
-              ValidatePurchaseOrderItemsData['products'][0] | undefined =
-              receivedProducts.find(
-                (product) => product.product_id === batch.product_id,
-              );
+                if (!receivedProduct || !uomData) {
+                  throw new BadRequestException(
+                    `Received product or UOM not found for inventory batch ${batch.id}`,
+                  );
+                }
 
-            if (!receivedProduct) {
-              throw new Error(
-                `No received product found for inventory batch ${batch.id}`,
-              );
-            }
-
-            const uomData: UomData | undefined = uomsById.get(
-              receivedProduct.uom_id,
+                return {
+                  location_id: defaultDockLocationData.id,
+                  batch_id: batch.id,
+                  quantity_on_hand:
+                    receivedProduct.received_quantity * uomData.multiplier,
+                  reserved_quantity: 0,
+                };
+              }),
+              tx,
             );
+          }
+        }
 
-            if (!uomData) {
-              throw new BadRequestException(
-                `UOM ${receivedProduct.uom_id} does not exist or is inactive`,
-              );
-            }
+        if (receivedBatches.length > 0) {
+          await this.StockMovementsService.batchInsert(
+            receivedBatches.map((batch) => {
+              const receivedProduct:
+                ValidatePurchaseOrderItemsData['products'][0] | undefined =
+                receivedProducts.find(
+                  (product) => product.product_id === batch.product_id,
+                );
+              const uomData: UomData | undefined = receivedProduct
+                ? uomsById.get(receivedProduct.uom_id)
+                : undefined;
 
-            return {
-              batch_id: batch.id,
-              from_location_id: null,
-              to_location_id: defaultDockLocationData.id,
-              quantity: receivedProduct.received_quantity * uomData.multiplier,
-              movement_type: StockMovementTypeEnum.RECEIVE,
-            };
-          }),
-          tx,
-        );
+              if (!receivedProduct || !uomData) {
+                throw new BadRequestException(
+                  `Received product or UOM not found for inventory batch ${batch.id}`,
+                );
+              }
+
+              return {
+                batch_id: batch.id,
+                from_location_id: null,
+                to_location_id: defaultDockLocationData.id,
+                quantity:
+                  receivedProduct.received_quantity * uomData.multiplier,
+                movement_type: StockMovementTypeEnum.RECEIVE,
+              };
+            }),
+            tx,
+          );
+        }
 
         await this.activityLogsService.createLog({
           userId,

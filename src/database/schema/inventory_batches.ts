@@ -30,10 +30,6 @@ export const inventoryBatches = pgTable(
     index('idx_inventory_batches_product_id').on(table.product_id),
     index('idx_inventory_batches_po_id').on(table.po_id),
     index('idx_exp_date').on(table.exp_date),
-    unique('inventory_batches_product_id_po_id_unique').on(
-      table.product_id,
-      table.po_id,
-    ),
   ],
 );
 

@@ -36,7 +36,7 @@ export default class PurchaseOrderItemsService {
     return this.repository.batchInsert(insertData, tx);
   }
 
-  public async batchUpdatePurchaseOrderItems(
+  public async batchIncrementPurchaseOrderItems(
     purchaseOrderId: string,
     items: {
       product_id: string;
@@ -45,6 +45,6 @@ export default class PurchaseOrderItemsService {
     }[],
     tx?: DatabaseTransaction,
   ): Promise<void> {
-    return this.repository.batchUpdate(purchaseOrderId, items, tx);
+    return this.repository.batchIncrement(purchaseOrderId, items, tx);
   }
 }

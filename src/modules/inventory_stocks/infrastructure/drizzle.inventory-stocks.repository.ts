@@ -16,7 +16,7 @@ import type {
 } from '../domain/port/inventory-stocks.repository.port';
 import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 import { isDatabaseError } from '../../../common/helper/db-error.utils';
-import { sql, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm/sql';
 
 interface AggregatedInventoryStockIncrement {
@@ -160,6 +160,30 @@ export class DrizzleInventoryStocksRepository implements InventoryStocksReposito
         `Inventory stock IDs not found: ${missingIds.join(', ')}`,
       );
     }
+
+    return rows;
+  }
+
+  public async batchFindByBatchIdsAtLocation(
+    batchIds: string[],
+    locationId: string,
+    tx?: DatabaseTransaction,
+  ): Promise<InventoryStockData[]> {
+    if (batchIds.length === 0) {
+      return [];
+    }
+
+    const executor: typeof this.db | DatabaseTransaction = tx ?? this.db;
+    const uniqueBatchIds: string[] = [...new Set(batchIds)];
+    const rows: InventoryStockData[] = await executor
+      .select()
+      .from(schema.inventoryStocks)
+      .where(
+        and(
+          inArray(schema.inventoryStocks.batch_id, uniqueBatchIds),
+          eq(schema.inventoryStocks.location_id, locationId),
+        ),
+      );
 
     return rows;
   }

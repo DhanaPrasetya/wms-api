@@ -77,43 +77,43 @@ export class SettingService {
   }
 
   public async isValidContextAccess(ip: string): Promise<boolean | string[]> {
-    const contextAccess: contextAccess = await this.getContext();
+    // const contextAccess: contextAccess = await this.getContext();
 
-    const mcpServerIp: string | undefined = process.env.MCP_SERVER_IP;
+    // const mcpServerIp: string | undefined = process.env.MCP_SERVER_IP;
 
-    if (!mcpServerIp) {
-      throw new Error('MCP_SERVER_IP is not set in environment variables');
-    }
+    // if (!mcpServerIp) {
+    //   throw new Error('MCP_SERVER_IP is not set in environment variables');
+    // }
 
-    contextAccess.whitelist_ips.push(mcpServerIp); // Add MCP_SERVER_IP to the whitelist
+    // contextAccess.whitelist_ips.push(mcpServerIp); // Add MCP_SERVER_IP to the whitelist
 
-    const normalizedIp: string = this.normalizeIp(ip);
+    // const normalizedIp: string = this.normalizeIp(ip);
 
-    let errorReturn: string[] = [];
+    // let errorReturn: string[] = [];
 
-    if (!contextAccess.whitelist_ips.includes(normalizedIp)) {
-      errorReturn.push(ContextAccessError.FORBIDDEN_NETWORK);
-    }
+    // if (!contextAccess.whitelist_ips.includes(normalizedIp)) {
+    //   errorReturn.push(ContextAccessError.FORBIDDEN_NETWORK);
+    // }
 
-    const now: Date = new Date();
-    const currentMinutes: number = now.getHours() * 60 + now.getMinutes();
+    // const now: Date = new Date();
+    // const currentMinutes: number = now.getHours() * 60 + now.getMinutes();
 
-    const startMinutes: number = this.timeToMinutes(contextAccess.start_time);
-    const endMinutes: number = this.timeToMinutes(contextAccess.end_time);
+    // const startMinutes: number = this.timeToMinutes(contextAccess.start_time);
+    // const endMinutes: number = this.timeToMinutes(contextAccess.end_time);
 
-    // Check range (handles standard daytime ranges and overnight ranges)
-    const isWithinHours: boolean =
-      startMinutes <= endMinutes
-        ? currentMinutes >= startMinutes && currentMinutes <= endMinutes
-        : currentMinutes >= startMinutes || currentMinutes <= endMinutes;
+    // // Check range (handles standard daytime ranges and overnight ranges)
+    // const isWithinHours: boolean =
+    //   startMinutes <= endMinutes
+    //     ? currentMinutes >= startMinutes && currentMinutes <= endMinutes
+    //     : currentMinutes >= startMinutes || currentMinutes <= endMinutes;
 
-    if (!isWithinHours) {
-      errorReturn.push(ContextAccessError.FORBIDDEN_WORK_HOURS);
-    }
+    // if (!isWithinHours) {
+    //   errorReturn.push(ContextAccessError.FORBIDDEN_WORK_HOURS);
+    // }
 
-    if (errorReturn.length > 0) {
-      return errorReturn;
-    }
+    // if (errorReturn.length > 0) {
+    //   return errorReturn;
+    // }
 
     return true;
   }

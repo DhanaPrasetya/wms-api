@@ -14,7 +14,7 @@ import type {
   PurchaseOrderItemInsertData,
   PurchaseOrderItemsRepositoryInterface,
 } from '../domain/port/purchase-order-items.repository.port';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 
 @Injectable()
 export class DrizzlePurchaseOrderItemsRepository implements PurchaseOrderItemsRepositoryInterface {
@@ -50,7 +50,7 @@ export class DrizzlePurchaseOrderItemsRepository implements PurchaseOrderItemsRe
     }
   }
 
-  public async batchUpdate(
+  public async batchIncrement(
     purchaseOrderId: string,
     items: {
       product_id: string;
@@ -68,7 +68,7 @@ export class DrizzlePurchaseOrderItemsRepository implements PurchaseOrderItemsRe
         const updated: object[] = await executor
           .update(schema.purchaseOrderItems)
           .set({
-            received_quantity: item.received_quantity,
+            received_quantity: sql`COALESCE(${schema.purchaseOrderItems.received_quantity}, 0) + ${item.received_quantity}`,
           })
           .where(
             and(

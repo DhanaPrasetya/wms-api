@@ -45,6 +45,11 @@ export interface InventoryStocksRepositoryInterface {
     ids: string[],
     tx?: DatabaseTransaction,
   ): Promise<InventoryStockData[]>;
+  batchFindByBatchIdsAtLocation(
+    batchIds: string[],
+    locationId: string,
+    tx?: DatabaseTransaction,
+  ): Promise<InventoryStockData[]>;
   batchUpdate(
     data: InventoryStockBatchUpdateParams[],
     tx?: DatabaseTransaction,

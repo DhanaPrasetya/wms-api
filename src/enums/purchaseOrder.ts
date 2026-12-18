@@ -2,4 +2,5 @@ export enum PurchaseOrderStatusEnum {
   OPEN = 'OPEN',
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED',
+  PARTIALLY_RECEIVED = 'PARTIALLY_RECEIVED',
 }
