@@ -83,7 +83,7 @@ export class WarehouseLocationsService {
 
         await this.approvalService.createApprovalRequest({
           requestedByUserId: userId,
-          reviewerRole: UserRolesEnum.MANAGER,
+          reviewerRole: UserRolesEnum.DIRECTOR,
           approvalType: ApprovalTypeEnum.WAREHOUSE_LOCATIONS_ADDITION,
           title: request.title,
           data: request.warehouse_locations,
@@ -133,7 +133,7 @@ export class WarehouseLocationsService {
 
         await this.approvalService.createApprovalRequest({
           requestedByUserId: userId,
-          reviewerRole: UserRolesEnum.MANAGER,
+          reviewerRole: UserRolesEnum.DIRECTOR,
           approvalType: ApprovalTypeEnum.WAREHOUSE_LOCATIONS_UPDATE,
           title: request.title,
           data: request.warehouse_locations,

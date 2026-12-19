@@ -2,7 +2,7 @@ import {
   Injectable,
   Inject,
   NotFoundException,
-  BadRequestException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { APPROVAL_REPOSITORY_PORT } from '../domain/port/approval.repository.port';
 import type {
@@ -86,7 +86,7 @@ export default class ApprovalService {
         }
 
         if (deletedApproval.status !== ApprovalStatusEnum.PENDING) {
-          throw new BadRequestException(
+          throw new UnprocessableEntityException(
             `Cannot delete approval request with status ${deletedApproval.status}. Only 'PENDING' requests can be deleted.`,
           );
         }

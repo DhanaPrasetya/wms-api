@@ -1,8 +1,12 @@
-import { IsEnum, IsNotEmpty, IsOptional } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsOptional, Matches } from 'class-validator';
 import {
   PaymentStatusEnum,
   PaymentMethodEnum,
 } from '../../../../../enums/invoices';
+import { tmpPrefix } from '../../../../../enums/objectStorage';
+
+const escapeRegExp = (str: string): string =>
+  str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export class UpdatePaymentDto {
   @IsNotEmpty({ message: 'Payment status is required' })
@@ -16,4 +20,9 @@ export class UpdatePaymentDto {
     message: `Payment method must be a valid value (${Object.values(PaymentMethodEnum).join(', ')})`,
   })
   payment_method?: PaymentMethodEnum;
+
+  @Matches(new RegExp(`^${escapeRegExp(tmpPrefix)}`), {
+    message: `proof_object_key must start with the prefix "${tmpPrefix}" and be a valid object key`,
+  })
+  proof_object_key: string;
 }

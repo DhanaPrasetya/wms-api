@@ -13,7 +13,6 @@ export interface OrderDataInsert {
 export interface OrderData extends OrderDataInsert {
   id: string;
   created_at: Date;
-  deleted_at?: Date | null;
 }
 
 export interface OrderDataWithRelations extends OrderData {

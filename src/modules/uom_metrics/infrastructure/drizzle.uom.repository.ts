@@ -30,6 +30,7 @@ interface UomWithProductAndBatchStockRow {
   is_base_uom: boolean;
   productId: string;
   productName: string;
+  photo: string | null;
   batchId: string | null;
   batchExpDate: string | null;
   stockId: string | null;
@@ -168,6 +169,7 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
         selling_price: schema.uomMetrics.selling_price,
         metric_name: schema.uomMetrics.metric_name,
         is_base_uom: schema.uomMetrics.is_base_uom,
+        photo: schema.uomMetrics.photo,
       })
       .from(schema.uomMetrics)
       .where(
@@ -205,6 +207,7 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
         selling_price: schema.uomMetrics.selling_price,
         metric_name: schema.uomMetrics.metric_name,
         is_base_uom: schema.uomMetrics.is_base_uom,
+        photo: schema.uomMetrics.photo,
         productId: schema.products.id,
         productName: schema.products.name,
         batchId: schema.inventoryBatches.id,
@@ -291,6 +294,7 @@ export default class DrizzleUomRepository implements UomRepositoryInterface {
             selling_price: row.selling_price,
             metric_name: row.metric_name,
             is_base_uom: row.is_base_uom,
+            photo: row.photo,
             product: {
               id: row.productId,
               name: row.productName,

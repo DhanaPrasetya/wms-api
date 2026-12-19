@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Patch } from '@nestjs/common';
+import { Controller, Post, Body, Patch, Delete, Get } from '@nestjs/common';
 import { UserRolesEnum } from '../../../../enums/userRoles';
 import {
   Auth,
@@ -16,7 +16,7 @@ export class WarehouseLocationsController {
     private readonly warehouseLocationService: WarehouseLocationsService,
   ) {}
 
-  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY_MANAGER] })
   @StandardResponse()
   @Post()
   async requestWarehouseLocationsAddition(
@@ -29,7 +29,7 @@ export class WarehouseLocationsController {
     );
   }
 
-  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY_MANAGER] })
   @StandardResponse()
   @Patch()
   async requestWarehouseLocationsUpdate(
@@ -41,4 +41,40 @@ export class WarehouseLocationsController {
       user.sub,
     );
   }
+
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY_MANAGER] })
+  @StandardResponse()
+  @Delete()
+  async requestWarehouseThatHaveNoStockSoftDeletion(
+    @Body() body: RequestWarehouseLocationUpdateDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
+
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.INVENTORY_MANAGER,
+      UserRolesEnum.DIRECTOR,
+      UserRolesEnum.INVENTORY,
+    ],
+  })
+  @StandardResponse()
+  @Get()
+  async getWarehouseLocations(
+    @Body() body: RequestWarehouseLocationUpdateDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
+
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.INVENTORY_MANAGER,
+      UserRolesEnum.DIRECTOR,
+      UserRolesEnum.INVENTORY,
+    ],
+  })
+  @StandardResponse()
+  @Get(':id/details')
+  async getWarehouseLocationDetails(
+    @Body() body: RequestWarehouseLocationUpdateDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
 }

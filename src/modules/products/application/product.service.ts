@@ -121,7 +121,7 @@ export default class ProductService {
         await this.approvalService.createApprovalRequest({
           requestedByUserId: userId,
           approvalType: ApprovalTypeEnum.PRODUCT_ADDITION,
-          reviewerRole: UserRolesEnum.MANAGER,
+          reviewerRole: UserRolesEnum.DIRECTOR,
           title: param.title,
           data: param,
           tx,

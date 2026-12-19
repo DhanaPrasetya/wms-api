@@ -19,7 +19,6 @@ export const products = pgTable(
     name: varchar('name', { length: 255 }).notNull(),
     ean_code: varchar('ean_code', { length: 20 }).notNull().unique(),
     description: text('description'),
-    photo: varchar('photo', { length: 255 }),
     created_at: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

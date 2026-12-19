@@ -94,7 +94,7 @@ export default class UomService {
 
         await this.approvalService.createApprovalRequest({
           requestedByUserId: userId,
-          reviewerRole: UserRolesEnum.MANAGER,
+          reviewerRole: UserRolesEnum.DIRECTOR,
           approvalType: ApprovalTypeEnum.UOM_PRICE_UPDATE,
           title: request.title,
           data: request.uoms,

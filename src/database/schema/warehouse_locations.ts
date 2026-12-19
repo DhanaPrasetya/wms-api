@@ -26,9 +26,9 @@ export const warehouseLocations = pgTable(
     deleted_at: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
-    index('location_code_lowercase_trgm').using(
+    index('zone_lowercase_trgm').using(
       'gin',
-      sql`LOWER(${table.location_code}) gin_trgm_ops`,
+      sql`LOWER(${table.zone}) gin_trgm_ops`,
     ),
   ],
 );

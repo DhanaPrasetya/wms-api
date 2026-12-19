@@ -115,7 +115,7 @@ export default class PurchaseOrderService {
 
         await this.approvalService.createApprovalRequest({
           requestedByUserId: userId,
-          reviewerRole: UserRolesEnum.MANAGER,
+          reviewerRole: UserRolesEnum.DIRECTOR,
           approvalType: ApprovalTypeEnum.PO_CREATION,
           title: purchaseOrderData.title,
           data: updatedPurchaseOrderData,

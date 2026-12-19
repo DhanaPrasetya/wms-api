@@ -2,8 +2,9 @@
 
 export enum UserRolesEnum {
   INVENTORY = 'Inventory Staff',
-  MANAGER = 'Manager',
+  DIRECTOR = 'Director',
   PURCHASING = 'Purchasing Staff',
   ACCOUNTANT = 'Accountant',
   ROOT_ADMIN = 'Root Admin',
+  INVENTORY_MANAGER = 'Inventory Manager',
 }

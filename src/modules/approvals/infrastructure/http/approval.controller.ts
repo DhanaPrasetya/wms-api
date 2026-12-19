@@ -21,7 +21,12 @@ export default class ApprovalsController {
   constructor(private readonly approvalService: ApprovalService) {}
 
   @Auth({
-    allowedRoles: [UserRolesEnum.MANAGER, UserRolesEnum.ACCOUNTANT],
+    allowedRoles: [
+      UserRolesEnum.DIRECTOR,
+      UserRolesEnum.ACCOUNTANT,
+      UserRolesEnum.INVENTORY_MANAGER,
+    ],
+    isAnMcpTool: true,
   })
   @StandardResponse()
   @Get()
@@ -40,7 +45,49 @@ export default class ApprovalsController {
     });
   }
 
-  @Auth()
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.DIRECTOR,
+      UserRolesEnum.ACCOUNTANT,
+      UserRolesEnum.INVENTORY_MANAGER,
+    ],
+    isAnMcpTool: true,
+  })
+  @StandardResponse()
+  @Get()
+  async getApprovalsDataBasedOfReviewerRole(
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
+
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.DIRECTOR,
+      UserRolesEnum.ACCOUNTANT,
+      UserRolesEnum.INVENTORY_MANAGER,
+    ],
+    isAnMcpTool: true,
+  })
+  @StandardResponse()
+  @Get(':id/details')
+  async getApprovalsDetailsBasedOfReviewerRole(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
+
+  @Auth({ isAnMcpTool: true })
+  @StandardResponse()
+  @Get('my')
+  async getMyApprovalData(@CurrentUser() user: AuthenticatedUser) {}
+
+  @Auth({ isAnMcpTool: true })
+  @StandardResponse()
+  @Get('my/:id')
+  async getMyApprovalDataDetails(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
+
+  @Auth({ isAnMcpTool: true })
   @StandardResponse()
   @Delete(':id')
   async deleteSelfPendingApprovalRequest(

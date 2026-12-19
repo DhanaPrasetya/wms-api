@@ -15,14 +15,13 @@ import type {
 } from '../domain/port/order.repository.port';
 import { DatabaseTransaction } from '../../../database/config/drizzleConnection';
 import { OrderStatusEnum } from '../../../enums/orderStatus';
-import { eq, and, isNull } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 
 interface OrderWithRelationsRow {
   orderId: string;
   orderStatus: string;
   orderNumber: string;
   orderCreatedAt: Date;
-  orderDeletedAt: Date | null;
   orderedItemId: string | null;
   allocationId: string | null;
   allocationInventoryStockId: string | null;
@@ -77,7 +76,6 @@ export class DrizzleOrderRepository implements OrderRepositoryInterface {
         orderStatus: schema.orders.status,
         orderNumber: schema.orders.order_number,
         orderCreatedAt: schema.orders.created_at,
-        orderDeletedAt: schema.orders.deleted_at,
         orderedItemId: schema.orderedItems.id,
         allocationId: schema.orderItemAllocations.id,
         allocationInventoryStockId:
@@ -93,12 +91,7 @@ export class DrizzleOrderRepository implements OrderRepositoryInterface {
         schema.orderItemAllocations,
         eq(schema.orderItemAllocations.ordered_item_id, schema.orderedItems.id),
       )
-      .where(
-        and(
-          eq(schema.orders.order_number, orderNumber),
-          isNull(schema.orders.deleted_at),
-        ),
-      );
+      .where(and(eq(schema.orders.order_number, orderNumber)));
 
     const firstRow: OrderWithRelationsRow | undefined = rows[0];
 
@@ -111,7 +104,6 @@ export class DrizzleOrderRepository implements OrderRepositoryInterface {
       status: firstRow.orderStatus as OrderStatusEnum,
       order_number: firstRow.orderNumber,
       created_at: firstRow.orderCreatedAt,
-      deleted_at: firstRow.orderDeletedAt,
       ordered_items: [],
     };
 
@@ -164,12 +156,7 @@ export class DrizzleOrderRepository implements OrderRepositoryInterface {
     const updated: { id: string }[] = await executor
       .update(schema.orders)
       .set({ status: status as typeof schema.orders.$inferInsert.status })
-      .where(
-        and(
-          eq(schema.orders.order_number, orderNumber),
-          isNull(schema.orders.deleted_at),
-        ),
-      )
+      .where(and(eq(schema.orders.order_number, orderNumber)))
       .returning({ id: schema.orders.id });
 
     if (updated.length === 0) {

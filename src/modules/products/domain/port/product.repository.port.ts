@@ -10,7 +10,6 @@ export type ProductData = {
   name: string;
   ean_code: string;
   description: string | null;
-  photo: string | null;
   created_at: Date;
   updated_at: Date | null;
   deleted_at: Date | null;

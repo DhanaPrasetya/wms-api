@@ -13,7 +13,7 @@ import { RequestUomSellingPriceUpdateApprovalDto } from './dto/request-uom-selli
 export default class UomController {
   constructor(private readonly uomService: UomService) {}
 
-  @Auth({ allowedRoles: [UserRolesEnum.PURCHASING] })
+  @Auth({ allowedRoles: [UserRolesEnum.PURCHASING], isAnMcpTool: true })
   @StandardResponse()
   @Patch('/selling-price')
   async requestSellingPriceUpdate(
@@ -22,4 +22,14 @@ export default class UomController {
   ) {
     await this.uomService.requestSellingPriceUpdateApproval(user.sub, request);
   }
+
+  @Auth({
+    allowedRoles: [UserRolesEnum.INVENTORY, UserRolesEnum.INVENTORY_MANAGER],
+  })
+  @StandardResponse()
+  @Patch('/photo')
+  async updateUomPhoto(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() request: RequestUomSellingPriceUpdateApprovalDto,
+  ) {}
 }

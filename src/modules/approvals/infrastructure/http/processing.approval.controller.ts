@@ -16,7 +16,11 @@ export default class ApprovalsController {
   ) {}
 
   @Auth({
-    allowedRoles: [UserRolesEnum.MANAGER, UserRolesEnum.ACCOUNTANT],
+    allowedRoles: [
+      UserRolesEnum.INVENTORY_MANAGER,
+      UserRolesEnum.ACCOUNTANT,
+      UserRolesEnum.DIRECTOR,
+    ],
   })
   @StandardResponse()
   @Patch(':id')

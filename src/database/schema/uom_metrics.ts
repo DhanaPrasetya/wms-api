@@ -24,6 +24,7 @@ export const uomMetrics = pgTable(
     barcode: varchar('barcode', { length: 14 }).notNull().unique(),
     barcode_type: varchar('barcode_type', { length: 10 }).notNull(),
     uom_name: varchar('uom_name', { length: 50 }).notNull(),
+    photo: varchar('photo', { length: 255 }),
     multiplier: integer('multiplier').notNull().default(1),
     metric_name: varchar('metric_name', { length: 50 }).notNull(),
     selling_price: integer('selling_price'),

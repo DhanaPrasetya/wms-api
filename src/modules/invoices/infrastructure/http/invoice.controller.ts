@@ -1,4 +1,11 @@
-import { Body, Controller, Patch, Param, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Patch,
+  Param,
+  ParseUUIDPipe,
+  Get,
+} from '@nestjs/common';
 import { InvoiceService } from '../../application/invoice.service';
 import {
   Auth,
@@ -27,12 +34,13 @@ export class InvoiceController {
         id: id,
         payment_status: body.payment_status,
         payment_method: body.payment_method,
+        proof_object_key: body.proof_object_key,
       },
       user.sub,
     );
   }
 
-  @Auth({ allowedRoles: [UserRolesEnum.ACCOUNTANT], isAnMcpTool: true })
+  @Auth({ allowedRoles: [UserRolesEnum.ACCOUNTANT] })
   @StandardResponse()
   @Patch(':id/refund')
   async refundCustomerInvoice(
@@ -47,7 +55,36 @@ export class InvoiceController {
         proof_object_key: body.proof_object_key,
       },
       user.sub,
-      user.ai_agent,
     );
   }
+
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.ACCOUNTANT,
+      UserRolesEnum.DIRECTOR,
+      UserRolesEnum.PURCHASING,
+    ],
+    isAnMcpTool: true,
+  })
+  @StandardResponse()
+  @Get()
+  async getInvoiceData(
+    @Body() body: RefundPaymentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
+
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.ACCOUNTANT,
+      UserRolesEnum.DIRECTOR,
+      UserRolesEnum.PURCHASING,
+    ],
+    isAnMcpTool: true,
+  })
+  @StandardResponse()
+  @Get(':id/details')
+  async getInvoiceDetails(
+    @Body() body: RefundPaymentDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
 }

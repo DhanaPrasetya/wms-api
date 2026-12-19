@@ -13,7 +13,6 @@ export interface OrderedItemData {
   total_price: number;
   created_at: Date;
   updated_at: Date | null;
-  deleted_at: Date | null;
 }
 
 export interface InsertOrderedItemData {

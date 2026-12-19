@@ -5,6 +5,7 @@ import {
   Patch,
   Param,
   ParseUUIDPipe,
+  Get,
 } from '@nestjs/common';
 import { InventoryStocksService } from '../../application/inventory-stocks.service';
 import { UserRolesEnum } from '../../../../enums/userRoles';
@@ -25,7 +26,10 @@ export class InventoryStocksController {
     private readonly inventoryStocksService: InventoryStocksService,
   ) {}
 
-  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
+  @Auth({
+    allowedRoles: [UserRolesEnum.INVENTORY, UserRolesEnum.INVENTORY_MANAGER],
+    isAnMcpTool: true,
+  })
   @StandardResponse()
   @Patch(':id/merge')
   async mergeStockWithTheSameBatchIdIntoTargetedId(
@@ -37,7 +41,10 @@ export class InventoryStocksController {
     await this.inventoryStocksService.mergeInventoryStock(body, id, user.sub);
   }
 
-  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
+  @Auth({
+    allowedRoles: [UserRolesEnum.INVENTORY, UserRolesEnum.INVENTORY_MANAGER],
+    isAnMcpTool: true,
+  })
   @StandardResponse()
   @Patch(':id/unpack')
   async unpackInventoryStock(
@@ -49,7 +56,10 @@ export class InventoryStocksController {
     await this.inventoryStocksService.unpackInventoryStock(body, id, user.sub);
   }
 
-  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
+  @Auth({
+    allowedRoles: [UserRolesEnum.INVENTORY, UserRolesEnum.INVENTORY_MANAGER],
+    isAnMcpTool: true,
+  })
   @StandardResponse()
   @Patch(':id/transfer')
   async transferInventoryStock(
@@ -58,10 +68,17 @@ export class InventoryStocksController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.inventoryStocksService.transferInventoryStock(body, id, user.sub);
+    await this.inventoryStocksService.transferInventoryStock(
+      body,
+      id,
+      user.sub,
+    );
   }
 
-  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
+  @Auth({
+    allowedRoles: [UserRolesEnum.INVENTORY, UserRolesEnum.INVENTORY_MANAGER],
+    isAnMcpTool: true,
+  })
   @StandardResponse()
   @Patch('move')
   async moveInventoryStock(
@@ -71,4 +88,36 @@ export class InventoryStocksController {
   ) {
     await this.inventoryStocksService.moveInventoryStock(body, user.sub);
   }
+
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.INVENTORY,
+      UserRolesEnum.INVENTORY_MANAGER,
+      UserRolesEnum.DIRECTOR,
+    ],
+    isAnMcpTool: true,
+  })
+  @StandardResponse()
+  @Get()
+  async getInventoryStocks(
+    @Body(new ParseArrayPipe({ items: MoveInventoryStockDto }))
+    body: MoveInventoryStockDto[],
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
+
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.INVENTORY,
+      UserRolesEnum.INVENTORY_MANAGER,
+      UserRolesEnum.DIRECTOR,
+    ],
+    isAnMcpTool: true,
+  })
+  @StandardResponse()
+  @Get(':id/details')
+  async getInventoryStockDetails(
+    @Body(new ParseArrayPipe({ items: MoveInventoryStockDto }))
+    body: MoveInventoryStockDto[],
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
 }

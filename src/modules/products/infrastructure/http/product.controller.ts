@@ -16,14 +16,17 @@ export default class ProductController {
 
   @Auth({
     allowedRoles: [
-      UserRolesEnum.MANAGER,
+      UserRolesEnum.INVENTORY_MANAGER,
       UserRolesEnum.INVENTORY,
+      UserRolesEnum.DIRECTOR,
       UserRolesEnum.PURCHASING,
+      UserRolesEnum.ACCOUNTANT,
     ],
+    isAnMcpTool: true,
   })
   @StandardResponse()
   @Get()
-  async getProducts(@Query() query: IndexDto) {
+  async searchProducts(@Query() query: IndexDto) {
     const products: object[] | undefined = await this.productService.index(
       query.page,
       query.limit,
@@ -33,7 +36,31 @@ export default class ProductController {
     return products;
   }
 
-  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY] })
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.INVENTORY_MANAGER,
+      UserRolesEnum.INVENTORY,
+      UserRolesEnum.DIRECTOR,
+    ],
+    isAnMcpTool: true,
+  })
+  @StandardResponse()
+  @Get('/:id/inventory-detail')
+  async getProductInventoryDetail(@Query() query: IndexDto) {}
+
+  @Auth({
+    allowedRoles: [
+      UserRolesEnum.PURCHASING,
+      UserRolesEnum.DIRECTOR,
+      UserRolesEnum.ACCOUNTANT,
+    ],
+    isAnMcpTool: true,
+  })
+  @StandardResponse()
+  @Get('/:id/purchasing-detail')
+  async getProductPurchasingDetail(@Query() query: IndexDto) {}
+
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY_MANAGER], isAnMcpTool: true })
   @StandardResponse()
   @Post()
   async requestProductAddition(
@@ -46,4 +73,12 @@ export default class ProductController {
       user.ai_agent,
     );
   }
+
+  @Auth({ allowedRoles: [UserRolesEnum.INVENTORY_MANAGER], isAnMcpTool: true })
+  @StandardResponse()
+  @Post()
+  async requestProductSoftDeletion(
+    @Body() body: RequestProductsadditionDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {}
 }

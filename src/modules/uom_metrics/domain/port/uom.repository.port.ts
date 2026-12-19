@@ -10,6 +10,7 @@ export type UomData = {
   multiplier: number;
   selling_price: number | null;
   metric_name: string;
+  photo: string | null;
   is_base_uom: boolean;
 };
 
